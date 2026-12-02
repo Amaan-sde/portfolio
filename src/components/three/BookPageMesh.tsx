@@ -112,7 +112,7 @@ export function BookPageMesh({
     });
     const frontMat = new THREE.MeshStandardMaterial({
       map: frontTexture,
-      emissive: new THREE.Color(isDark ? "#080F1E" : "#F3ECE1"),
+      emissive: new THREE.Color(isDark ? "#090D0B" : "#F3ECE1"),
       emissiveIntensity: 0,
       roughness: isDark ? 0.44 : 0.8,
       metalness: isDark ? 0.12 : 0.03,

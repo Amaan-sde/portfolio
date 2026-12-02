@@ -201,7 +201,7 @@ export function ContactSection() {
         >
           <span>{PORTFOLIO_CONFIG.identity.email}</span>
           {copied ? (
-            <Check className="h-3.5 w-3.5 text-emerald-500" />
+            <Check className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
           ) : (
             <Copy className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
           )}
@@ -284,7 +284,7 @@ export function ContactSection() {
 
               {submitted ? (
                 <div className="my-10 flex flex-col items-center text-center">
-                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/50 text-emerald-500">
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--accent-primary)]/50 text-[var(--accent-primary)]">
                     <Check className="h-6 w-6" />
                   </div>
                   <p className="font-tech text-lg font-semibold text-[var(--text-primary)]">

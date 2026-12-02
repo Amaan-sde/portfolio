@@ -430,8 +430,7 @@ export function Book3DScene({
   const accentSec = isDark ? "#10B981" : "#D9A066";
   const pageEdgeColor = isDark ? "#1A2920" : "#E6DAC7";
   const pageEdgeGlow = isDark ? "#10B981" : "#C45730";
-  // Book stays iconic dark-green against the new Midnight Blue ambient stage
-  const bgColor = isDark ? "#080F1E" : "#F3ECE1";
+  const bgColor = isDark ? "#090D0B" : "#F3ECE1";
 
   return (
     <>
@@ -456,19 +455,19 @@ export function Book3DScene({
         worldStateRef={worldStateRef}
       />
 
-      {/* Studio Monograph Lighting Rig — Cool Midnight Environment + Green Book Focus */}
+      {/* Studio Monograph Lighting Rig — Doom Noir Emerald Studio + Green Book Focus */}
       <ambientLight intensity={isDark ? 0.42 : 0.5} />
       <hemisphereLight
         args={[
-          isDark ? "#B8DBFF" : "#FFF8EE",
-          isDark ? "#0D1729" : "#C8B8A2",
+          isDark ? "#D1FAE5" : "#FFF8EE",
+          isDark ? "#121D17" : "#C8B8A2",
           isDark ? 1.05 : 1.35,
         ]}
       />
       <directionalLight
         position={[3.5, 5.2, 6.2]}
         intensity={isDark ? 1.65 : 1.65}
-        color={isDark ? "#F0F6FF" : "#FFF6E8"}
+        color={isDark ? "#ECF2EE" : "#FFF6E8"}
         castShadow={!isMobile}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -481,12 +480,12 @@ export function Book3DScene({
       <directionalLight
         position={[-4.5, 2.2, 5.5]}
         intensity={isDark ? 0.95 : 0.95}
-        color={isDark ? "#55C8FF" : "#FDE68A"}
+        color={isDark ? "#9FEFA8" : "#FDE68A"}
       />
       <pointLight
         position={[0, 0.8, 4.4]}
-        intensity={isDark ? 1.05 : 0.65}
-        color={isDark ? "#3B82F6" : "#FFE4B5"}
+        intensity={isDark ? 1.15 : 0.65}
+        color={isDark ? "#10B981" : "#FFE4B5"}
         distance={14}
       />
 

@@ -46,11 +46,11 @@ function createPosterTexture(
 
   if (ctx) {
     const isDark = theme === "dark";
-    ctx.fillStyle = isDark ? "#0A1428" : "#F5EFE4";
+    ctx.fillStyle = isDark ? "#0D1310" : "#F5EFE4";
     ctx.fillRect(0, 0, 384, 512);
 
     ctx.strokeStyle = isDark
-      ? "rgba(85, 200, 255, 0.35)"
+      ? "rgba(101, 255, 79, 0.35)"
       : "rgba(196, 87, 48, 0.35)";
     ctx.lineWidth = 3;
     ctx.strokeRect(18, 18, 348, 476);
@@ -59,26 +59,26 @@ function createPosterTexture(
       const grad = ctx.createRadialGradient(192, 168, 18, 192, 168, 140);
       grad.addColorStop(
         0,
-        isDark ? "rgba(85, 200, 255, 0.35)" : "rgba(77, 107, 83, 0.18)"
+        isDark ? "rgba(101, 255, 79, 0.35)" : "rgba(77, 107, 83, 0.18)"
       );
       grad.addColorStop(1, "transparent");
       ctx.fillStyle = grad;
       ctx.fillRect(24, 24, 336, 300);
 
-      ctx.fillStyle = isDark ? "#132340" : "#D6CBB9";
+      ctx.fillStyle = isDark ? "#17231C" : "#D6CBB9";
       ctx.beginPath();
       ctx.moveTo(106, 308);
       ctx.quadraticCurveTo(192, 134, 278, 308);
       ctx.fill();
     } else if (poster.style === "photo-slot") {
-      ctx.strokeStyle = isDark ? "#55C8FF" : "#C45730";
+      ctx.strokeStyle = isDark ? "#65FF4F" : "#C45730";
       ctx.lineWidth = 2;
       ctx.strokeRect(108, 72, 168, 120);
       ctx.beginPath();
       ctx.arc(192, 132, 34, 0, Math.PI * 2);
       ctx.stroke();
     } else {
-      ctx.strokeStyle = isDark ? "#55C8FF" : "#C45730";
+      ctx.strokeStyle = isDark ? "#65FF4F" : "#C45730";
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(156, 86);
@@ -96,10 +96,10 @@ function createPosterTexture(
       const isHighlight = idx === poster.lines.length - 1 || idx === 1;
       ctx.fillStyle = isHighlight
         ? isDark
-          ? "#55C8FF"
+          ? "#65FF4F"
           : "#C45730"
         : isDark
-          ? "#F0F6FF"
+          ? "#ECF2EE"
           : "#1F1916";
       ctx.font =
         poster.style === "typography"
@@ -108,7 +108,7 @@ function createPosterTexture(
       ctx.fillText(line, 192, startY + idx * 66);
     });
 
-    ctx.fillStyle = isDark ? "#6E88AC" : "#7C6E63";
+    ctx.fillStyle = isDark ? "#6C7D74" : "#7C6E63";
     ctx.font = "12px monospace";
     ctx.fillText("AMAAN KHAN // ARCHIVE", 192, 470);
   }
@@ -133,12 +133,12 @@ function createGalleryArtworkTexture(
     const W = canvas.width;
     const H = canvas.height;
 
-    // Deep midnight-blue atmospheric art or warm architectural desert twilight
+    // Deep Doom-noir emerald atmospheric art or warm architectural desert twilight
     const bg = ctx.createLinearGradient(0, 0, W * 0.4, H);
     if (isDark) {
-      bg.addColorStop(0, "#071024");
-      bg.addColorStop(0.5, "#0E254D");
-      bg.addColorStop(1, "#0A1733");
+      bg.addColorStop(0, "#07100B");
+      bg.addColorStop(0.5, "#11281B");
+      bg.addColorStop(1, "#0A1710");
     } else {
       bg.addColorStop(0, "#E5D8C5");
       bg.addColorStop(0.5, "#C99679");
@@ -158,11 +158,11 @@ function createGalleryArtworkTexture(
     );
     glow.addColorStop(
       0,
-      isDark ? "rgba(85, 200, 255, 0.65)" : "rgba(255, 240, 215, 0.55)"
+      isDark ? "rgba(101, 255, 79, 0.58)" : "rgba(255, 240, 215, 0.55)"
     );
     glow.addColorStop(
       0.45,
-      isDark ? "rgba(37, 99, 235, 0.28)" : "rgba(196, 87, 48, 0.22)"
+      isDark ? "rgba(16, 185, 129, 0.28)" : "rgba(196, 87, 48, 0.22)"
     );
     glow.addColorStop(1, "transparent");
     ctx.fillStyle = glow;
@@ -173,13 +173,13 @@ function createGalleryArtworkTexture(
       const sx = seeded(i * 11 + 3) * W;
       const sy = seeded(i * 17 + 7) * H * 0.72;
       ctx.fillStyle = isDark
-        ? `rgba(210, 240, 255, ${0.25 + seeded(i) * 0.55})`
+        ? `rgba(210, 255, 224, ${0.25 + seeded(i) * 0.55})`
         : `rgba(255, 248, 238, ${0.25 + seeded(i) * 0.4})`;
       ctx.fillRect(sx, sy, 2, 2);
     }
 
     // Silhouette horizon / monolith towers
-    ctx.fillStyle = isDark ? "#050B18" : "#4A3A31";
+    ctx.fillStyle = isDark ? "#060B08" : "#4A3A31";
     ctx.beginPath();
     ctx.moveTo(0, H);
     ctx.lineTo(0, H * 0.78);
@@ -194,7 +194,7 @@ function createGalleryArtworkTexture(
 
     // Subtle crisp architectural HUD grid & border frame
     ctx.strokeStyle = isDark
-      ? "rgba(85, 200, 255, 0.28)"
+      ? "rgba(101, 255, 79, 0.28)"
       : "rgba(196, 87, 48, 0.28)";
     ctx.lineWidth = 2;
     ctx.strokeRect(14, 14, W - 28, H - 28);
@@ -204,14 +204,14 @@ function createGalleryArtworkTexture(
       for (let i = 0; i < 5; i++) {
         const bx = 42 + i * 140;
         ctx.fillStyle = isDark
-          ? "rgba(15, 32, 66, 0.85)"
+          ? "rgba(14, 28, 20, 0.85)"
           : "rgba(248, 243, 234, 0.72)";
         ctx.fillRect(bx, H - 108, 120, 74);
-        ctx.strokeStyle = isDark ? "#55C8FF" : "#C45730";
+        ctx.strokeStyle = isDark ? "#65FF4F" : "#C45730";
         ctx.lineWidth = 1.5;
         ctx.strokeRect(bx, H - 108, 120, 74);
       }
-      ctx.fillStyle = isDark ? "#F0F6FF" : "#1F1916";
+      ctx.fillStyle = isDark ? "#ECF2EE" : "#1F1916";
       ctx.font = "bold 22px monospace";
       ctx.textAlign = "left";
       ctx.fillText("SYSTEMS // ODYSSEY FOLIO", 42, 64);
@@ -235,9 +235,9 @@ function createChecklistTexture(
 
   if (ctx) {
     const isDark = theme === "dark";
-    ctx.fillStyle = isDark ? "#0D1729" : "#FAF5EC";
+    ctx.fillStyle = isDark ? "#0D1310" : "#FAF5EC";
     ctx.fillRect(0, 0, 320, 360);
-    ctx.strokeStyle = isDark ? "#55C8FF" : "#C45730";
+    ctx.strokeStyle = isDark ? "#65FF4F" : "#C45730";
     ctx.lineWidth = 3;
     ctx.strokeRect(12, 12, 296, 336);
 
@@ -245,9 +245,9 @@ function createChecklistTexture(
     ctx.font = "italic bold 34px sans-serif";
     items.forEach((item, idx) => {
       const y = 84 + idx * 62;
-      ctx.fillStyle = isDark ? "#55C8FF" : "#C45730";
+      ctx.fillStyle = isDark ? "#65FF4F" : "#C45730";
       ctx.fillText("✓", 40, y);
-      ctx.fillStyle = isDark ? "#F0F6FF" : "#1F1916";
+      ctx.fillStyle = isDark ? "#ECF2EE" : "#1F1916";
       ctx.fillText(item, 82, y);
     });
   }
@@ -271,17 +271,17 @@ function createStudioScreenTexture(
   const draw = (time: number, currentTheme: ThemeMode) => {
     if (!ctx) return;
     const isDark = currentTheme === "dark";
-    ctx.fillStyle = isDark ? "#071022" : "#F8F3EA";
+    ctx.fillStyle = isDark ? "#080E0B" : "#F8F3EA";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = isDark ? "#0E1C38" : "#E8DEC9";
+    ctx.fillStyle = isDark ? "#111C16" : "#E8DEC9";
     ctx.fillRect(0, 0, canvas.width, 30);
 
-    ctx.fillStyle = isDark ? "#55C8FF" : "#C45730";
+    ctx.fillStyle = isDark ? "#65FF4F" : "#C45730";
     ctx.fillRect(0, 29, canvas.width, 2);
 
     ctx.font = "12px monospace";
-    ctx.fillStyle = isDark ? "#A9C0DE" : "#4E433B";
+    ctx.fillStyle = isDark ? "#B6C5BC" : "#4E433B";
     ctx.fillText(
       mode === "primary"
         ? "AMAAN_KHAN // ARCHITECTURAL_CORE.TSX"
@@ -291,18 +291,18 @@ function createStudioScreenTexture(
     );
 
     if (mode === "primary") {
-      // Glowing oceanic/nebula atmospheric gradient backdrop like reference screens
+      // Glowing emerald atmospheric gradient backdrop
       const screenGlow = ctx.createRadialGradient(540, 210, 20, 540, 210, 240);
       screenGlow.addColorStop(
         0,
-        isDark ? "rgba(85, 200, 255, 0.24)" : "rgba(196, 87, 48, 0.14)"
+        isDark ? "rgba(101, 255, 79, 0.22)" : "rgba(196, 87, 48, 0.14)"
       );
       screenGlow.addColorStop(1, "transparent");
       ctx.fillStyle = screenGlow;
       ctx.fillRect(150, 31, canvas.width - 150, canvas.height - 31);
 
       ctx.fillStyle = isDark
-        ? "rgba(85, 200, 255, 0.06)"
+        ? "rgba(101, 255, 79, 0.06)"
         : "rgba(196, 87, 48, 0.05)";
       ctx.fillRect(0, 31, 152, canvas.height - 31);
 
@@ -317,17 +317,17 @@ function createStudioScreenTexture(
         ctx.fillStyle =
           idx === 0
             ? isDark
-              ? "#55C8FF"
+              ? "#65FF4F"
               : "#C45730"
             : isDark
-              ? "#6E88AC"
+              ? "#6C7D74"
               : "#7C6E63";
         ctx.fillText(f, 12, 58 + idx * 26);
       });
 
       const offset = (time * 16) % 180;
       const palette = isDark
-        ? ["#55C8FF", "#3B82F6", "#93C5FD", "#F0F6FF"]
+        ? ["#65FF4F", "#10B981", "#A3E635", "#ECF2EE"]
         : ["#C45730", "#4D6B53", "#B87333", "#1F1916"];
 
       for (let i = 0; i < 16; i++) {
@@ -343,13 +343,13 @@ function createStudioScreenTexture(
         ctx.fillStyle = palette[(i + 1) % palette.length];
         ctx.fillRect(178 + indent + w1, y, w2, 6);
         ctx.fillStyle = isDark
-          ? "rgba(240, 246, 255, 0.3)"
+          ? "rgba(236, 242, 238, 0.3)"
           : "rgba(31, 25, 22, 0.22)";
         ctx.fillRect(188 + indent + w1 + w2, y, w3, 6);
       }
 
       ctx.strokeStyle = isDark
-        ? "rgba(85, 200, 255, 0.45)"
+        ? "rgba(101, 255, 79, 0.45)"
         : "rgba(196, 87, 48, 0.4)";
       ctx.lineWidth = 1.4;
       ctx.strokeRect(552, 50, 192, 176);
@@ -362,7 +362,7 @@ function createStudioScreenTexture(
         [710, 138],
       ];
       ctx.strokeStyle = isDark
-        ? "rgba(59, 130, 246, 0.55)"
+        ? "rgba(16, 185, 129, 0.55)"
         : "rgba(77, 107, 83, 0.45)";
       [
         [0, 2],
@@ -382,31 +382,31 @@ function createStudioScreenTexture(
         ctx.fillStyle =
           Math.floor(time * 2) % pts.length === i
             ? isDark
-              ? "#55C8FF"
+              ? "#65FF4F"
               : "#C45730"
             : isDark
-              ? "#2563EB"
+              ? "#10B981"
               : "#4D6B53";
         ctx.beginPath();
         ctx.arc(px, py, 5.5, 0, Math.PI * 2);
         ctx.fill();
       });
     } else {
-      // Secondary ultrawide display: glacial sci-fi artwork + live wave chart
+      // Secondary ultrawide display: emerald telemetry wave chart
       const grad = ctx.createRadialGradient(384, 192, 24, 384, 192, 320);
       grad.addColorStop(
         0,
-        isDark ? "rgba(85, 200, 255, 0.34)" : "rgba(196, 87, 48, 0.16)"
+        isDark ? "rgba(101, 255, 79, 0.32)" : "rgba(196, 87, 48, 0.16)"
       );
       grad.addColorStop(
         0.55,
-        isDark ? "rgba(37, 99, 235, 0.22)" : "rgba(77, 107, 83, 0.1)"
+        isDark ? "rgba(16, 185, 129, 0.22)" : "rgba(77, 107, 83, 0.1)"
       );
       grad.addColorStop(1, "transparent");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 31, canvas.width, canvas.height - 31);
 
-      ctx.strokeStyle = isDark ? "#55C8FF" : "#C45730";
+      ctx.strokeStyle = isDark ? "#65FF4F" : "#C45730";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       for (let x = 28; x <= 740; x += 14) {
@@ -422,8 +422,8 @@ function createStudioScreenTexture(
         const bh = 24 + ((i * 29) % 48);
         ctx.fillStyle = isDark
           ? i % 2 === 0
-            ? "rgba(85, 200, 255, 0.55)"
-            : "rgba(37, 99, 235, 0.65)"
+            ? "rgba(101, 255, 79, 0.55)"
+            : "rgba(16, 185, 129, 0.65)"
           : "rgba(196, 87, 48, 0.45)";
         ctx.fillRect(46 + i * 56, 354 - bh, 32, bh);
       }
@@ -447,18 +447,18 @@ function createBackPlateTexture(theme: ThemeMode) {
   const draw = (currentTheme: ThemeMode) => {
     if (!ctx) return;
     const isDark = currentTheme === "dark";
-    ctx.fillStyle = isDark ? "#0D1729" : "#E5D8C5";
+    ctx.fillStyle = isDark ? "#0E1411" : "#E5D8C5";
     ctx.fillRect(0, 0, 512, 192);
     ctx.strokeStyle = isDark
-      ? "rgba(85, 200, 255, 0.45)"
+      ? "rgba(101, 255, 79, 0.45)"
       : "rgba(196, 87, 48, 0.45)";
     ctx.lineWidth = 2;
     ctx.strokeRect(10, 10, 492, 172);
-    ctx.fillStyle = isDark ? "#F0F6FF" : "#1F1916";
+    ctx.fillStyle = isDark ? "#ECF2EE" : "#1F1916";
     ctx.font = "bold 36px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("AMAAN KHAN", 256, 96);
-    ctx.fillStyle = isDark ? "#55C8FF" : "#C45730";
+    ctx.fillStyle = isDark ? "#65FF4F" : "#C45730";
     ctx.font = "14px monospace";
     ctx.fillText("SOFTWARE STUDIO // 01", 256, 134);
     tex.needsUpdate = true;
@@ -489,7 +489,7 @@ function TrailingIvyPlant({
     <group position={position}>
       <mesh position={[0, 0.045, 0]}>
         <cylinderGeometry args={[0.075, 0.058, 0.09, 14]} />
-        <meshStandardMaterial color="#182236" roughness={0.55} />
+        <meshStandardMaterial color="#1A241E" roughness={0.55} />
       </mesh>
       <mesh position={[0, 0.11, 0]}>
         <dodecahedronGeometry args={[0.085, 0]} />
@@ -622,25 +622,25 @@ export function HeroWorkspaceScene({
     }
   });
 
-  // Architectural Palette: Deep Midnight Blue & Ice-Cyan Dark vs Warm Plaster & Terracotta Light
-  const wallBackColor = isDark ? "#0C182E" : "#DCCFBE";
-  const wallSideColor = isDark ? "#0B1528" : "#C97856";
-  const wallRightColor = isDark ? "#0E1A30" : "#D49B7E";
-  const ceilingColor = isDark ? "#0D1A33" : "#F3ECE1";
-  const floorColor = isDark ? "#0B1324" : "#DDD0BC";
-  const rugColor = isDark ? "#13223D" : "#5B6A58";
-  const rugAccentColor = isDark ? "#1E355E" : "#7C8C78";
-  const deskSurface = isDark ? "#101C33" : "#9E7452";
-  const metalColor = isDark ? "#1A2740" : "#322A25";
-  const chromeColor = isDark ? "#7F99BF" : "#5C544E";
-  const chairLeather = isDark ? "#0E1729" : "#B58D6B";
-  const consoleColor = isDark ? "#13203A" : "#C9B9A4";
-  const leafColor = isDark ? "#1E4B5A" : "#3E6B48";
-  const ledCyan = isDark ? "#66D3FF" : "#FFE4B5";
-  const ledBlue = isDark ? "#2563EB" : "#C45730";
-  const beanbagColor = isDark ? "#163B8A" : "#B56A48";
-  const accentColor = isDark ? "#55C8FF" : "#C45730";
-  const roomBg = isDark ? "#070E1C" : "#E7DCCB";
+  // Architectural Palette: Doom-Noir Green & Graphite Dark vs Warm Plaster & Terracotta Light
+  const wallBackColor = isDark ? "#0F1612" : "#DCCFBE";
+  const wallSideColor = isDark ? "#0D1410" : "#C97856";
+  const wallRightColor = isDark ? "#111A15" : "#D49B7E";
+  const ceilingColor = isDark ? "#0D1410" : "#F3ECE1";
+  const floorColor = isDark ? "#0B110E" : "#DDD0BC";
+  const rugColor = isDark ? "#14221A" : "#5B6A58";
+  const rugAccentColor = isDark ? "#1D3326" : "#7C8C78";
+  const deskSurface = isDark ? "#101813" : "#9E7452";
+  const metalColor = isDark ? "#1A231E" : "#322A25";
+  const chromeColor = isDark ? "#849A8E" : "#5C544E";
+  const chairLeather = isDark ? "#0E1511" : "#B58D6B";
+  const consoleColor = isDark ? "#121C16" : "#C9B9A4";
+  const leafColor = isDark ? "#1E5631" : "#3E6B48";
+  const ledCyan = isDark ? "#65FF4F" : "#FFE4B5";
+  const ledBlue = isDark ? "#10B981" : "#C45730";
+  const beanbagColor = isDark ? "#183B28" : "#B56A48";
+  const accentColor = isDark ? "#65FF4F" : "#C45730";
+  const roomBg = isDark ? "#090D0B" : "#E7DCCB";
 
   const bindInteractive = (
     id: string,
@@ -672,8 +672,8 @@ export function HeroWorkspaceScene({
       {/* Realistic Architectural Lighting Rig: Cove Spill + Screen Bounce + Warm Lamp */}
       <hemisphereLight
         args={[
-          isDark ? "#9FD8FF" : "#FFF8EE",
-          isDark ? "#0A1426" : "#C7B299",
+          isDark ? "#D1FAE5" : "#FFF8EE",
+          isDark ? "#0D1510" : "#C7B299",
           isDark ? 1.05 : 1.35,
         ]}
       />
@@ -681,41 +681,41 @@ export function HeroWorkspaceScene({
       {/* Overhead Cove Ambient Fill */}
       <pointLight
         position={[0, 2.55, -0.5]}
-        intensity={isDark ? 2.8 : 1.65}
+        intensity={isDark ? 2.6 : 1.65}
         distance={13}
-        color={isDark ? "#93D5FF" : "#FFF6E8"}
+        color={isDark ? "#D9F99D" : "#FFF6E8"}
       />
 
       {/* Directional Key From Upper Cove */}
       <directionalLight
         position={[2.2, 3.6, 2.2]}
         intensity={isDark ? 1.35 : 1.9}
-        color={isDark ? "#DCEEFF" : "#FFF3DE"}
+        color={isDark ? "#ECF2EE" : "#FFF3DE"}
         castShadow={!isMobile}
       />
 
-      {/* Soft Left Wall Console Blue Wash */}
+      {/* Soft Left Wall Console Emerald Wash */}
       <pointLight
         position={[-3.15, 1.35, -1.0]}
-        intensity={isDark ? 3.4 : 1.4}
+        intensity={isDark ? 3.1 : 1.4}
         distance={5.5}
-        color={isDark ? "#3898FF" : "#FFC278"}
+        color={isDark ? "#10B981" : "#FFC278"}
       />
 
-      {/* Back Shelving Rack Cool Display Light */}
+      {/* Back Shelving Rack Mint Display Light */}
       <pointLight
         position={[2.0, 1.25, -2.55]}
-        intensity={isDark ? 2.4 : 1.1}
+        intensity={isDark ? 2.3 : 1.1}
         distance={4.2}
-        color={isDark ? "#7CD8FF" : "#FFF0D8"}
+        color={isDark ? "#A7F3D0" : "#FFF0D8"}
       />
 
-      {/* Monitor Soft Blue-Cyan Spill Over Desk & Chair */}
+      {/* Monitor Soft Lime-Emerald Spill Over Desk & Chair */}
       <pointLight
         position={[0, 0.32, -2.0]}
-        intensity={isDark ? 2.1 : 0.6}
+        intensity={isDark ? 2.0 : 0.6}
         distance={4.5}
-        color={isDark ? "#55C8FF" : "#FCD34D"}
+        color={isDark ? "#34D399" : "#FCD34D"}
       />
 
       {/* Toggleable Practical Task Lamp Pool */}
@@ -776,7 +776,7 @@ export function HeroWorkspaceScene({
           <meshStandardMaterial color={rugAccentColor} roughness={0.95} />
         </mesh>
 
-        {/* Architectural Drop-Ceiling & Perimeter Recessed Blue LED Coves (All 4 Edges) */}
+        {/* Architectural Drop-Ceiling & Perimeter Recessed LED Coves (All 4 Edges) */}
         <group position={[0, 2.95, 0.5]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <planeGeometry args={[12, 12]} />
@@ -870,13 +870,13 @@ export function HeroWorkspaceScene({
               ))
             )}
 
-            {/* 3 Smoked Glass Shelves with Concealed Blue LED Trim */}
+            {/* 3 Smoked Glass Shelves with Concealed Green LED Trim */}
             {[-0.25, 0.36, 0.96].map((sy, idx) => (
               <group key={`shelf-tier-${idx}`} position={[0, sy, 0]}>
                 <mesh>
                   <boxGeometry args={[1.14, 0.026, 0.42]} />
                   <meshStandardMaterial
-                    color={isDark ? "#132340" : "#D6CBB9"}
+                    color={isDark ? "#132219" : "#D6CBB9"}
                     metalness={0.35}
                     roughness={0.25}
                   />
@@ -926,10 +926,10 @@ export function HeroWorkspaceScene({
                     color={
                       idx % 2 === 0
                         ? isDark
-                          ? "#15284A"
+                          ? "#16291E"
                           : "#546B56"
                         : isDark
-                          ? "#1F3763"
+                          ? "#20392A"
                           : "#8C6D56"
                     }
                     roughness={0.62}
@@ -938,7 +938,7 @@ export function HeroWorkspaceScene({
               ))}
             </group>
 
-            {/* Lower Matte Navy Drawer Cabinet */}
+            {/* Lower Matte Graphite Cabinet */}
             <mesh position={[0, -1.3, 0]}>
               <boxGeometry args={[1.08, 0.64, 0.44]} />
               <meshStandardMaterial color={consoleColor} roughness={0.68} />
@@ -967,7 +967,7 @@ export function HeroWorkspaceScene({
               <boxGeometry args={[0.56, 0.48, 2.75]} />
               <meshStandardMaterial color={consoleColor} roughness={0.48} />
             </mesh>
-            {/* Signature Reference Blue LED Accent Strip Under Console Lip */}
+            {/* Signature LED Accent Strip Under Console Lip */}
             <mesh position={[0.285, 0.22, 0]}>
               <boxGeometry args={[0.015, 0.022, 2.72]} />
               <meshBasicMaterial color={ledCyan} />
@@ -1090,7 +1090,7 @@ export function HeroWorkspaceScene({
           </group>
         </group>
 
-        {/* Foreground Cobalt-Navy Lounge Beanbag (Matching Reference Right Corner) */}
+        {/* Foreground Deep Forest-Green Lounge Beanbag */}
         <group position={[2.25, -0.74, 0.35]}>
           <mesh scale={[1.1, 0.72, 1.05]} castShadow receiveShadow>
             <dodecahedronGeometry args={[0.52, 2]} />
@@ -1123,7 +1123,7 @@ export function HeroWorkspaceScene({
 
         {/* CENTERPIECE DEVELOPER WORKSTATION DESK (z = -2.25) */}
         <group position={[-0.18, -0.26, -2.25]}>
-          {/* Satin Desk Surface + Crisp Blue Edge-Lit Trim Contour */}
+          {/* Satin Desk Surface + Crisp Green Edge-Lit Trim Contour */}
           <mesh castShadow receiveShadow>
             <boxGeometry args={[3.05, 0.06, 0.98]} />
             <meshStandardMaterial
@@ -1168,7 +1168,7 @@ export function HeroWorkspaceScene({
           <mesh position={[0, 0.034, 0.16]}>
             <boxGeometry args={[1.4, 0.008, 0.42]} />
             <meshStandardMaterial
-              color={isDark ? "#13213B" : "#546B56"}
+              color={isDark ? "#14221A" : "#546B56"}
               roughness={0.92}
             />
           </mesh>
@@ -1179,14 +1179,14 @@ export function HeroWorkspaceScene({
           <mesh position={[-0.14, 0.06, 0.18]}>
             <boxGeometry args={[0.48, 0.008, 0.12]} />
             <meshStandardMaterial
-              color={isDark ? "#16294B" : "#F5EFE4"}
+              color={isDark ? "#172A1F" : "#F5EFE4"}
               emissive={accentColor}
               emissiveIntensity={isDark ? 0.38 : 0.05}
             />
           </mesh>
           <mesh position={[0.28, 0.048, 0.18]}>
             <capsuleGeometry args={[0.026, 0.044, 6, 12]} />
-            <meshStandardMaterial color={isDark ? "#88A8CE" : "#F5EFE4"} roughness={0.35} />
+            <meshStandardMaterial color={isDark ? "#8AA896" : "#F5EFE4"} roughness={0.35} />
           </mesh>
 
           {/* Dual Widescreen Angled Displays (Matching Reference Workstation) */}
@@ -1276,7 +1276,7 @@ export function HeroWorkspaceScene({
             </mesh>
             <mesh position={[0.23, 0.46, 0]}>
               <sphereGeometry args={[0.028, 12, 12]} />
-              <meshBasicMaterial color={lampOn ? "#FFE4B5" : "#475569"} />
+              <meshBasicMaterial color={lampOn ? "#FFE4B5" : "#3D4C43"} />
             </mesh>
           </group>
 
@@ -1337,12 +1337,12 @@ export function HeroWorkspaceScene({
               <boxGeometry args={[0.11, 0.64, 0.048]} />
               <meshStandardMaterial color={chairLeather} roughness={0.6} />
             </mesh>
-            {/* Subtle Ice-Blue Illuminated Rear Spine Pip (Reference Detail) */}
+            {/* Subtle Lime-Green Illuminated Rear Spine Pip */}
             <mesh position={[0, -0.1, 0.032]}>
               <boxGeometry args={[0.016, 0.38, 0.008]} />
               <meshBasicMaterial color={accentColor} />
             </mesh>
-            {/* Contoured Headrest + Cyan Chevron */}
+            {/* Contoured Headrest + Green Chevron */}
             <mesh position={[0, 0.4, -0.02]} rotation={[0.14, 0, 0]}>
               <boxGeometry args={[0.24, 0.16, 0.055]} />
               <meshStandardMaterial color={chairLeather} roughness={0.6} />

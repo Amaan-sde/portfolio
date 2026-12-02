@@ -281,7 +281,7 @@ export function HeroSection() {
                   {PORTFOLIO_CONFIG.identity.subHeadline}
                 </p>
                 <div className="mt-3 inline-flex items-center gap-2 font-code text-[10px] tracking-[0.22em] text-[var(--text-muted)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />
                   <span>{PORTFOLIO_CONFIG.identity.availability}</span>
                 </div>
               </div>
