@@ -1,26 +1,195 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+[data-theme="dark"] {
+  --bg-primary: #080f1e;
+  --bg-secondary: #0d1729;
+  --bg-surface: #111d35;
+  --bg-surface-soft: #172644;
+  --bg-elevated: rgba(13, 23, 41, 0.90);
+  --text-primary: #f0f6ff;
+  --text-secondary: #a9c0de;
+  --text-muted: #6e88ac;
+  --accent-primary: #55c8ff;
+  --accent-secondary: #2563eb;
+  --accent-tertiary: #93c5fd;
+  --border-subtle: rgba(148, 197, 255, 0.14);
+  --border-strong: rgba(85, 200, 255, 0.45);
+  --scrim: rgba(8, 15, 30, 0.88);
+  --grid-line: rgba(148, 197, 255, 0.045);
+  --aura-glow: rgba(37, 99, 235, 0.12);
+  --aura-secondary: rgba(85, 200, 255, 0.08);
+  --shine-highlight: rgba(147, 197, 253, 0.14);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-primary: #f3ece1;
+  --bg-secondary: #eae0d0;
+  --bg-surface: #f8f3ea;
+  --bg-surface-soft: #dfd2bf;
+  --bg-elevated: rgba(248, 243, 234, 0.92);
+  --text-primary: #1f1916;
+  --text-secondary: #4e433b;
+  --text-muted: #7c6e63;
+  --accent-primary: #c45730;
+  --accent-secondary: #4d6b53;
+  --accent-tertiary: #b87333;
+  --border-subtle: rgba(196, 87, 48, 0.16);
+  --border-strong: rgba(196, 87, 48, 0.44);
+  --scrim: rgba(243, 236, 225, 0.88);
+  --grid-line: rgba(77, 107, 83, 0.06);
+  --aura-glow: rgba(196, 87, 48, 0.09);
+  --aura-secondary: rgba(77, 107, 83, 0.08);
+  --shine-highlight: rgba(184, 115, 51, 0.14);
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--bg-primary);
+  --color-foreground: var(--text-primary);
+  --font-display: var(--font-barlow-condensed);
+  --font-heading: var(--font-space-grotesk);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  scroll-behavior: auto;
+  overflow-x: clip;
+  transition:
+    background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition:
+    background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::selection {
+  background: var(--accent-primary);
+  color: var(--bg-primary);
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    var(--accent-primary),
+    var(--accent-secondary)
+  );
+  border-radius: 9999px;
+}
+
+@media (pointer: fine) {
+  body.has-custom-cursor,
+  body.has-custom-cursor a,
+  body.has-custom-cursor button,
+  body.has-custom-cursor [role="button"] {
+    cursor: none !important;
+  }
+}
+
+.studio-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+.font-monument {
+  font-family: var(--font-barlow-condensed), var(--font-space-grotesk), sans-serif;
+}
+
+.font-tech {
+  font-family: var(--font-space-grotesk), sans-serif;
+}
+
+.font-code {
+  font-family: var(--font-jetbrains-mono), monospace;
+}
+
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.perspective-1600 {
+  perspective: 1600px;
+}
+
+/* Controlled architectural sheen & atmospheric illumination across chapters */
+.codex-aura-top {
+  background-image:
+    radial-gradient(ellipse 68% 42% at 50% 0%, var(--aura-glow), transparent 72%),
+    radial-gradient(ellipse 46% 36% at 86% 24%, var(--aura-secondary), transparent 72%);
+}
+
+.codex-hinge-edge {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--accent-secondary) 28%,
+    var(--accent-primary) 50%,
+    var(--accent-secondary) 72%,
+    transparent 100%
+  );
+}
+
+.codex-shine-surface {
+  background-image: linear-gradient(
+    135deg,
+    var(--shine-highlight) 0%,
+    transparent 45%,
+    var(--aura-secondary) 100%
+  );
+}
+
+/* Subtle digital paper folio grain & book gutter spine */
+.storybook-folio-page {
+  background-image:
+    radial-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(180deg, var(--aura-glow) 0%, transparent 28%);
+  background-size: 28px 28px, 100% 100%;
+}
+
+.storybook-spine-seam {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--accent-secondary) 18%,
+    var(--accent-primary) 50%,
+    var(--accent-secondary) 82%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
