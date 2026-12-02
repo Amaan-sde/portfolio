@@ -178,7 +178,7 @@ export const PORTFOLIO_CONFIG = {
       id: "frontend",
       label: "FRONTEND",
       code: "01",
-      color: "#65FF4F",
+      color: "#55C8FF",
       orbitRadius: 3.1,
       description: "Spatial interfaces, reactive component systems, and cross-platform experiences.",
     },
@@ -186,7 +186,7 @@ export const PORTFOLIO_CONFIG = {
       id: "backend",
       label: "BACKEND",
       code: "02",
-      color: "#10B981",
+      color: "#2563EB",
       orbitRadius: 4.0,
       description: "Modular service layers, typed API contracts, and real-time event pipelines.",
     },
@@ -194,7 +194,7 @@ export const PORTFOLIO_CONFIG = {
       id: "database",
       label: "DATABASE",
       code: "03",
-      color: "#A3E635",
+      color: "#38BDF8",
       orbitRadius: 4.9,
       description: "Relational data modeling, document stores, and low-latency caching.",
     },
@@ -202,7 +202,7 @@ export const PORTFOLIO_CONFIG = {
       id: "cloud",
       label: "CLOUD & DEVOPS",
       code: "04",
-      color: "#34D399",
+      color: "#60A5FA",
       orbitRadius: 5.8,
       description: "Containerized runtimes, cluster orchestration, reverse proxies, and CI/CD.",
     },
@@ -225,7 +225,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Concurrent UI trees, custom hooks, fiber-conscious rendering, and React Three Fiber integration.",
       capabilities: ["React 19", "Custom Hooks", "R3F Scene Graphs"],
       connections: ["nextjs", "typescript", "javascript"],
-      accentColor: "#65FF4F",
+      accentColor: "#55C8FF",
     },
     {
       id: "nextjs",
@@ -235,7 +235,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "App Router composition, server/client boundaries, dynamic imports, and static-shell optimization.",
       capabilities: ["App Router", "Dynamic Splitting", "Edge Routing"],
       connections: ["react", "typescript", "nodejs", "docker"],
-      accentColor: "#65FF4F",
+      accentColor: "#55C8FF",
     },
     {
       id: "javascript",
@@ -245,7 +245,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Event-loop mastery, Canvas2D texture generation, WebGL pipelines, and async orchestration.",
       capabilities: ["ES2025+", "Canvas / WebGL", "Async Streams"],
       connections: ["react", "typescript", "nodejs"],
-      accentColor: "#65FF4F",
+      accentColor: "#55C8FF",
     },
     {
       id: "typescript",
@@ -255,7 +255,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Strict type modeling, discriminated unions, and shared full-stack schema contracts.",
       capabilities: ["Strict Typing", "Generics", "Domain Models"],
       connections: ["react", "nextjs", "nestjs", "nodejs"],
-      accentColor: "#65FF4F",
+      accentColor: "#55C8FF",
     },
     {
       id: "flutter",
@@ -265,7 +265,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Cross-platform mobile products with custom painters, smooth physics, and adaptive layouts.",
       capabilities: ["iOS & Android", "Custom Painters", "Fluid Motion"],
       connections: ["rest-apis", "postgresql"],
-      accentColor: "#65FF4F",
+      accentColor: "#55C8FF",
     },
     {
       id: "nodejs",
@@ -275,7 +275,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Non-blocking I/O services, WebSocket servers, stream pipelines, and worker offloading.",
       capabilities: ["Event Driven", "WebSockets", "Streams"],
       connections: ["expressjs", "nestjs", "redis", "postgresql"],
-      accentColor: "#10B981",
+      accentColor: "#2563EB",
     },
     {
       id: "expressjs",
@@ -285,7 +285,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Lean HTTP microservices, composable middleware chains, and hardened auth gateways.",
       capabilities: ["Middleware", "JWT / OAuth2", "Modular Routes"],
       connections: ["nodejs", "mongodb", "rest-apis"],
-      accentColor: "#10B981",
+      accentColor: "#2563EB",
     },
     {
       id: "nestjs",
@@ -295,7 +295,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Structured enterprise APIs with dependency injection, validation pipes, and guards.",
       capabilities: ["DI Modules", "Guards & Pipes", "OpenAPI"],
       connections: ["typescript", "nodejs", "postgresql", "redis"],
-      accentColor: "#10B981",
+      accentColor: "#2563EB",
     },
     {
       id: "rest-apis",
@@ -305,7 +305,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Resource-oriented endpoints, idempotency, structured error contracts, and rate limiting.",
       capabilities: ["Contracts", "Pagination", "Caching Headers"],
       connections: ["expressjs", "nestjs", "nginx"],
-      accentColor: "#10B981",
+      accentColor: "#2563EB",
     },
     {
       id: "mongodb",
@@ -315,7 +315,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Flexible document schemas, aggregation pipelines, and compound indexing strategies.",
       capabilities: ["Aggregation", "Indexing", "Schema Design"],
       connections: ["expressjs", "nodejs"],
-      accentColor: "#A3E635",
+      accentColor: "#38BDF8",
     },
     {
       id: "mysql",
@@ -325,7 +325,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Normalized relational modeling, ACID transactions, and query plan tuning.",
       capabilities: ["Transactions", "Joins & Views", "Indexing"],
       connections: ["java", "nodejs"],
-      accentColor: "#A3E635",
+      accentColor: "#38BDF8",
     },
     {
       id: "postgresql",
@@ -335,7 +335,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Advanced CTEs, JSONB indexing, row-level security, and analytical queries.",
       capabilities: ["JSONB & GIN", "RLS Policies", "Transactions"],
       connections: ["nestjs", "nextjs", "python", "redis"],
-      accentColor: "#A3E635",
+      accentColor: "#38BDF8",
     },
     {
       id: "redis",
@@ -345,7 +345,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "High-speed caching, pub/sub messaging, session state, and distributed locks.",
       capabilities: ["Caching", "Pub/Sub", "Rate Limiting"],
       connections: ["nodejs", "nestjs", "postgresql", "docker"],
-      accentColor: "#A3E635",
+      accentColor: "#38BDF8",
     },
     {
       id: "aws",
@@ -355,7 +355,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Compute, object storage, CDN distribution, serverless functions, and VPC isolation.",
       capabilities: ["EC2 / ECS", "S3 & CloudFront", "IAM & VPC"],
       connections: ["docker", "kubernetes", "nginx", "cicd"],
-      accentColor: "#34D399",
+      accentColor: "#60A5FA",
     },
     {
       id: "docker",
@@ -365,7 +365,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Reproducible multi-stage builds, lean runtime images, and local compose topologies.",
       capabilities: ["Multi-Stage", "Compose", "Isolation"],
       connections: ["kubernetes", "aws", "nginx", "cicd"],
-      accentColor: "#34D399",
+      accentColor: "#60A5FA",
     },
     {
       id: "kubernetes",
@@ -375,7 +375,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Declarative workloads, autoscaling policies, ingress routing, and rolling deployments.",
       capabilities: ["Deployments", "Ingress", "Health Probes"],
       connections: ["docker", "aws", "nginx"],
-      accentColor: "#34D399",
+      accentColor: "#60A5FA",
     },
     {
       id: "nginx",
@@ -385,7 +385,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Reverse proxying, TLS termination, load balancing, and WebSocket connection upgrades.",
       capabilities: ["Reverse Proxy", "TLS", "Load Balancing"],
       connections: ["docker", "kubernetes", "rest-apis"],
-      accentColor: "#34D399",
+      accentColor: "#60A5FA",
     },
     {
       id: "cicd",
@@ -395,7 +395,7 @@ export const PORTFOLIO_CONFIG = {
       summary: "Automated lint, type-check, test gates, and reliable container release workflows.",
       capabilities: ["GitHub Actions", "Automated QA", "Zero-Downtime"],
       connections: ["docker", "aws", "typescript"],
-      accentColor: "#34D399",
+      accentColor: "#60A5FA",
     },
     {
       id: "cpp",
@@ -511,7 +511,7 @@ export const PORTFOLIO_CONFIG = {
       stack: ["Next.js", "Three.js", "GLSL", "TypeScript", "GSAP"],
       githubUrl: "https://github.com/amaankhan-dev",
       liveUrl: "https://amaankhan.dev",
-      accent: "#65FF4F",
+      accent: "#55C8FF",
       artifactType: "spatial-os",
     },
     {
@@ -528,7 +528,7 @@ export const PORTFOLIO_CONFIG = {
       stack: ["React", "NestJS", "PostgreSQL", "Redis", "Python"],
       githubUrl: "https://github.com/amaankhan-dev",
       liveUrl: "https://amaankhan.dev",
-      accent: "#10B981",
+      accent: "#2563EB",
       artifactType: "neural-flow",
     },
     {
@@ -545,7 +545,7 @@ export const PORTFOLIO_CONFIG = {
       stack: ["Next.js", "Node.js", "Kubernetes", "Docker", "AWS"],
       githubUrl: "https://github.com/amaankhan-dev",
       liveUrl: "https://amaankhan.dev",
-      accent: "#A3E635",
+      accent: "#38BDF8",
       artifactType: "cluster-lattice",
     },
     {
@@ -562,7 +562,7 @@ export const PORTFOLIO_CONFIG = {
       stack: ["Flutter", "TypeScript", "Express.js", "MongoDB", "Nginx"],
       githubUrl: "https://github.com/amaankhan-dev",
       liveUrl: "https://amaankhan.dev",
-      accent: "#34D399",
+      accent: "#60A5FA",
       artifactType: "studio-diptych",
     },
   ] satisfies ProjectItem[],

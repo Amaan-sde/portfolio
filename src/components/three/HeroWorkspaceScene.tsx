@@ -25,7 +25,8 @@ interface HeroWorkspaceSceneProps {
 }
 
 const DEFAULT_CAM_POS = new THREE.Vector3(0.55, 0.88, 2.75);
-const DEFAULT_LOOK_AT = new THREE.Vector3(-0.04, 0.34, -2.0);
+// Room interior center for 360° OrbitControls (keeps camera strictly inside [-4.2..4.2, -1..2.95, -3.6..4.6])
+const EXPLORE_CENTER = new THREE.Vector3(0, 0.34, 0.15);
 
 const seeded = (i: number) => {
   const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
@@ -562,10 +563,12 @@ export function HeroWorkspaceScene({
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
-    controls.object.position.copy(DEFAULT_CAM_POS);
-    controls.target.copy(DEFAULT_LOOK_AT);
-    controls.update();
-  }, [resetSignal]);
+    if (exploreMode) {
+      controls.object.position.copy(DEFAULT_CAM_POS);
+      controls.target.copy(EXPLORE_CENTER);
+      controls.update();
+    }
+  }, [exploreMode, resetSignal]);
 
   const frameAcc = useRef(0);
   const targetCam = useMemo(() => new THREE.Vector3(), []);
@@ -583,7 +586,12 @@ export function HeroWorkspaceScene({
       }
     }
 
-    if (!exploreMode) {
+    if (exploreMode) {
+      // Hard interior room boundary clamp so camera never penetrates ceiling, floor, or walls
+      state.camera.position.x = THREE.MathUtils.clamp(state.camera.position.x, -3.2, 3.2);
+      state.camera.position.y = THREE.MathUtils.clamp(state.camera.position.y, -0.3, 2.3);
+      state.camera.position.z = THREE.MathUtils.clamp(state.camera.position.z, -2.7, 3.6);
+    } else {
       const scroll = THREE.MathUtils.clamp(scrollProgressRef.current, 0, 1);
 
       const px = isMobile ? 0 : state.pointer.x * 0.22;
@@ -727,11 +735,11 @@ export function HeroWorkspaceScene({
           enableDamping
           dampingFactor={0.055}
           enablePan={false}
-          minDistance={1.65}
-          maxDistance={4.75}
-          minPolarAngle={0.28}
-          maxPolarAngle={Math.PI * 0.52}
-          target={[DEFAULT_LOOK_AT.x, DEFAULT_LOOK_AT.y, DEFAULT_LOOK_AT.z]}
+          minDistance={1.35}
+          maxDistance={2.85}
+          minPolarAngle={Math.PI * 0.28}
+          maxPolarAngle={Math.PI * 0.54}
+          target={[EXPLORE_CENTER.x, EXPLORE_CENTER.y, EXPLORE_CENTER.z]}
         />
       )}
 
@@ -768,36 +776,40 @@ export function HeroWorkspaceScene({
           <meshStandardMaterial color={rugAccentColor} roughness={0.95} />
         </mesh>
 
-        {/* Architectural Drop-Ceiling & Perimeter Recessed Blue LED Coves */}
-        <group position={[0, 2.95, 0.35]}>
+        {/* Architectural Drop-Ceiling & Perimeter Recessed Blue LED Coves (All 4 Edges) */}
+        <group position={[0, 2.95, 0.5]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[11, 11]} />
+            <planeGeometry args={[12, 12]} />
             <meshStandardMaterial color={ceilingColor} roughness={0.85} />
           </mesh>
           {/* Floating Central Tray Creating Recessed Cove Reveal */}
-          <mesh position={[0, -0.06, -0.15]}>
-            <boxGeometry args={[6.9, 0.08, 6.4]} />
+          <mesh position={[0, -0.06, 0]}>
+            <boxGeometry args={[7.4, 0.08, 7.2]} />
             <meshStandardMaterial color={ceilingColor} roughness={0.8} />
           </mesh>
-          {/* Continuous Perimeter LED Light Strips (Back, Left, Right) */}
-          <mesh position={[0, -0.02, -3.45]}>
-            <boxGeometry args={[7.4, 0.025, 0.04]} />
+          {/* Continuous Perimeter LED Light Strips */}
+          <mesh position={[0, -0.02, -3.72]}>
+            <boxGeometry args={[7.8, 0.025, 0.04]} />
             <meshBasicMaterial color={ledCyan} />
           </mesh>
-          <mesh position={[-3.72, -0.02, -0.15]}>
-            <boxGeometry args={[0.04, 0.025, 6.7]} />
+          <mesh position={[0, -0.02, 3.72]}>
+            <boxGeometry args={[7.8, 0.025, 0.04]} />
             <meshBasicMaterial color={ledCyan} />
           </mesh>
-          <mesh position={[3.72, -0.02, -0.15]}>
-            <boxGeometry args={[0.04, 0.025, 6.7]} />
+          <mesh position={[-3.82, -0.02, 0]}>
+            <boxGeometry args={[0.04, 0.025, 7.5]} />
+            <meshBasicMaterial color={ledCyan} />
+          </mesh>
+          <mesh position={[3.82, -0.02, 0]}>
+            <boxGeometry args={[0.04, 0.025, 7.5]} />
             <meshBasicMaterial color={ledCyan} />
           </mesh>
         </group>
 
-        {/* BACK ARCHITECTURAL STUDIO WALL (z = -3.2) */}
-        <group position={[0, 1.0, -3.2]}>
+        {/* BACK ARCHITECTURAL STUDIO WALL (z = -3.6) */}
+        <group position={[0, 1.0, -3.6]}>
           <mesh receiveShadow>
-            <planeGeometry args={[8.4, 4.2]} />
+            <planeGeometry args={[9.2, 4.2]} />
             <meshStandardMaterial color={wallBackColor} roughness={0.84} />
           </mesh>
 
@@ -934,10 +946,10 @@ export function HeroWorkspaceScene({
           </group>
         </group>
 
-        {/* LEFT STUDIO WALL (x = -3.9) — Floating Console Credenza + Illuminated Posters */}
-        <group position={[-3.9, 1.0, 0.2]}>
+        {/* LEFT STUDIO WALL (x = -4.2) — Floating Console Credenza + Illuminated Posters */}
+        <group position={[-4.2, 1.0, 0.4]}>
           <mesh rotation={[0, Math.PI / 2, 0]} receiveShadow>
-            <planeGeometry args={[8.4, 4.2]} />
+            <planeGeometry args={[9.2, 4.2]} />
             <meshStandardMaterial color={wallSideColor} roughness={0.86} />
           </mesh>
 
@@ -1055,10 +1067,10 @@ export function HeroWorkspaceScene({
           </group>
         </group>
 
-        {/* RIGHT ARCHITECTURAL WALL (x = +3.9) — Panoramic Backlit Studio Showcase Frame */}
-        <group position={[3.9, 1.0, 0.2]}>
+        {/* RIGHT ARCHITECTURAL WALL (x = +4.2) — Panoramic Backlit Studio Showcase Frame */}
+        <group position={[4.2, 1.0, 0.4]}>
           <mesh rotation={[0, -Math.PI / 2, 0]} receiveShadow>
-            <planeGeometry args={[8.4, 4.2]} />
+            <planeGeometry args={[9.2, 4.2]} />
             <meshStandardMaterial color={wallRightColor} roughness={0.84} />
           </mesh>
 
@@ -1090,12 +1102,19 @@ export function HeroWorkspaceScene({
           </mesh>
         </group>
 
-        {/* REAR GALLERY WALL (z = +4.4) for clean 360° Explore Mode */}
-        <group position={[0, 1.0, 4.4]}>
+        {/* REAR GALLERY WALL (z = +4.6) for clean 360° Explore Mode */}
+        <group position={[0, 1.0, 4.6]}>
           <mesh rotation={[0, Math.PI, 0]}>
-            <planeGeometry args={[8.4, 4.2]} />
+            <planeGeometry args={[9.2, 4.2]} />
             <meshStandardMaterial color={wallSideColor} roughness={0.82} />
           </mesh>
+          {/* Acoustic Seams on Rear Wall */}
+          {[-2.8, -1.4, 1.4, 2.8].map((rx, ri) => (
+            <mesh key={`rear-seam-${ri}`} position={[rx, 0, -0.012]}>
+              <boxGeometry args={[0.018, 4.0, 0.015]} />
+              <meshStandardMaterial color={metalColor} roughness={0.6} />
+            </mesh>
+          ))}
           <mesh position={[0, 0.2, -0.04]} rotation={[0, Math.PI, 0]}>
             <planeGeometry args={[2.2, 0.82]} />
             <meshBasicMaterial map={textures.backPlate.texture} />
