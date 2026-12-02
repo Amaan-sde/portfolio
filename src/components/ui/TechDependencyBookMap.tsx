@@ -30,7 +30,7 @@ const COLUMN_META: Array<{
   { id: "programming", label: "05 // LANGUAGES", x: 784 },
 ];
 
-export function TechDependencyBookMap({
+export const TechDependencyBookMap = React.memo(function TechDependencyBookMap({
   activeCategory,
   selectedSkill,
   onSelectSkill,
@@ -38,6 +38,8 @@ export function TechDependencyBookMap({
 }: TechDependencyBookMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const baseEdgesRef = useRef<SVGGElement>(null);
+  const pathMetaRef = useRef<Array<{ el: SVGPathElement; len: number }>>([]);
+  const lastDrawFracRef = useRef(-1);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   // Deterministic architectural layout inside 880x440 folio blueprint viewBox
@@ -106,17 +108,35 @@ export function TechDependencyBookMap({
     return list;
   }, [nodes, nodeMap]);
 
+  // Measure SVG edge lengths once whenever topology edges mount/change (zero layout reads during scroll)
+  useEffect(() => {
+    if (!baseEdgesRef.current) {
+      pathMetaRef.current = [];
+      return;
+    }
+    const paths = Array.from(
+      baseEdgesRef.current.querySelectorAll<SVGPathElement>("path")
+    );
+    pathMetaRef.current = paths.map((el) => ({
+      el,
+      len: el.getTotalLength(),
+    }));
+    lastDrawFracRef.current = -1;
+  }, [edges]);
+
   // Scrubbed SVG architecture drawing (supports external chapter progress OR standalone ScrollTrigger)
   useEffect(() => {
     if (revealProgress !== undefined) {
-      if (!baseEdgesRef.current) return;
+      const items = pathMetaRef.current;
+      if (items.length === 0) return;
       const drawFrac = Math.min(1, Math.max(0.05, revealProgress * 2.4));
-      const paths = baseEdgesRef.current.querySelectorAll<SVGPathElement>("path");
-      paths.forEach((p) => {
-        const len = p.getTotalLength();
-        p.style.strokeDasharray = `${len}`;
-        p.style.strokeDashoffset = `${len * (1 - drawFrac)}`;
-      });
+      if (drawFrac === lastDrawFracRef.current) return;
+      lastDrawFracRef.current = drawFrac;
+      for (let i = 0; i < items.length; i++) {
+        const { el, len } = items[i];
+        el.style.strokeDasharray = `${len}`;
+        el.style.strokeDashoffset = `${len * (1 - drawFrac)}`;
+      }
       return;
     }
 
@@ -127,12 +147,10 @@ export function TechDependencyBookMap({
     if (prefersReducedMotion) return;
 
     const ctx = gsap.context(() => {
-      if (!baseEdgesRef.current) return;
-      const paths = baseEdgesRef.current.querySelectorAll<SVGPathElement>("path");
-      paths.forEach((p) => {
-        const len = p.getTotalLength();
-        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
-        gsap.to(p, {
+      const items = pathMetaRef.current;
+      items.forEach(({ el, len }) => {
+        gsap.set(el, { strokeDasharray: len, strokeDashoffset: len });
+        gsap.to(el, {
           strokeDashoffset: 0,
           ease: "none",
           scrollTrigger: {
@@ -146,7 +164,7 @@ export function TechDependencyBookMap({
     }, svgRef);
 
     return () => ctx.revert();
-  }, [revealProgress]);
+  }, [revealProgress, edges]);
 
   const focusId = hoveredId ?? selectedSkill?.id ?? null;
   const focusSkill = focusId ? nodeMap.get(focusId)?.skill ?? null : null;
@@ -337,4 +355,4 @@ export function TechDependencyBookMap({
       </svg>
     </div>
   );
-}
+});

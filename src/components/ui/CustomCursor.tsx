@@ -39,7 +39,14 @@ export function CustomCursor() {
     const outer = { x: pointer.x, y: pointer.y };
     const light = { x: pointer.x, y: pointer.y };
     let rafId = 0;
-    let magneticTarget: HTMLElement | null = null;
+    let magneticCenter: { x: number; y: number } | null = null;
+    let lastMagneticEl: HTMLElement | null = null;
+
+    const scheduleRender = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(render);
+      }
+    };
 
     const handleMove = (e: MouseEvent) => {
       pointer.x = e.clientX;
@@ -49,7 +56,19 @@ export function CustomCursor() {
       const interactive = target?.closest<HTMLElement>(
         "[data-cursor-mode], [data-cursor-label], a, button, [role='button']"
       );
-      magneticTarget = target?.closest<HTMLElement>("[data-cursor-magnet]") ?? null;
+      const nextMag = target?.closest<HTMLElement>("[data-cursor-magnet]") ?? null;
+      if (nextMag !== lastMagneticEl) {
+        lastMagneticEl = nextMag;
+        if (nextMag) {
+          const rect = nextMag.getBoundingClientRect();
+          magneticCenter = {
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2,
+          };
+        } else {
+          magneticCenter = null;
+        }
+      }
 
       const modeAttr = interactive?.getAttribute("data-cursor-mode") as CursorMode | null;
       const labelAttr = interactive?.getAttribute("data-cursor-label") ?? "";
@@ -70,6 +89,8 @@ export function CustomCursor() {
           label: labelAttr,
         };
       });
+
+      scheduleRender();
     };
 
     const handleDown = () => {
@@ -95,19 +116,19 @@ export function CustomCursor() {
     };
 
     const handleLeave = () => {
+      lastMagneticEl = null;
+      magneticCenter = null;
       setState((prev) => ({ ...prev, visible: false, pressed: false }));
     };
 
     const render = () => {
+      rafId = 0;
       let targetX = pointer.x;
       let targetY = pointer.y;
 
-      if (magneticTarget) {
-        const rect = magneticTarget.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        targetX = pointer.x + (cx - pointer.x) * 0.24;
-        targetY = pointer.y + (cy - pointer.y) * 0.24;
+      if (magneticCenter) {
+        targetX = pointer.x + (magneticCenter.x - pointer.x) * 0.24;
+        targetY = pointer.y + (magneticCenter.y - pointer.y) * 0.24;
       }
 
       outer.x += (targetX - outer.x) * 0.16;
@@ -125,17 +146,23 @@ export function CustomCursor() {
         lightRef.current.style.transform = `translate3d(${light.x}px, ${light.y}px, 0) translate(-50%, -50%)`;
       }
 
-      rafId = requestAnimationFrame(render);
+      const settled =
+        Math.abs(targetX - outer.x) < 0.08 &&
+        Math.abs(targetY - outer.y) < 0.08 &&
+        Math.abs(pointer.x - light.x) < 0.08 &&
+        Math.abs(pointer.y - light.y) < 0.08;
+      if (!settled) {
+        rafId = requestAnimationFrame(render);
+      }
     };
 
     window.addEventListener("mousemove", handleMove, { passive: true });
     window.addEventListener("mousedown", handleDown);
     window.addEventListener("mouseup", handleUp);
     document.addEventListener("mouseleave", handleLeave);
-    rafId = requestAnimationFrame(render);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("mousemove", handleMove);
       window.removeEventListener("mousedown", handleDown);
       window.removeEventListener("mouseup", handleUp);
@@ -179,43 +206,47 @@ export function CustomCursor() {
       {/* Outer Engineering Bracket / Orbital Frame */}
       <div
         ref={outerRef}
-        className={`fixed left-0 top-0 flex items-center justify-center transition-[width,height,border-radius,border-color,background-color,opacity,transform] duration-200 ease-out ${
-          state.visible ? "opacity-100" : "opacity-0"
-        } ${
-          isRoom
-            ? "h-16 w-16 rounded-full border border-dashed border-[var(--accent-primary)] bg-[var(--bg-elevated)] backdrop-blur-md"
-            : is3DObject
-              ? "h-14 w-16 rounded-md border border-[var(--accent-secondary)] bg-[var(--bg-elevated)] backdrop-blur-md"
-              : isProject
-                ? "h-16 w-16 rounded-full border border-[var(--accent-primary)] bg-[var(--bg-elevated)] backdrop-blur-md"
-                : isLink
-                  ? "h-10 w-10 rounded-md border border-[var(--accent-primary)]/80 bg-[var(--accent-primary)]/10"
-                  : "h-7 w-7 rounded-full border border-[var(--text-primary)]/35 bg-transparent"
-        } ${state.pressed ? "scale-90" : "scale-100"}`}
+        className="fixed left-0 top-0 will-change-transform"
       >
-        {(is3DObject || isLink) && (
-          <>
-            <span className="absolute -left-1 -top-1 h-2 w-2 border-l border-t border-[var(--accent-primary)]" />
-            <span className="absolute -right-1 -top-1 h-2 w-2 border-r border-t border-[var(--accent-primary)]" />
-            <span className="absolute -bottom-1 -left-1 h-2 w-2 border-b border-l border-[var(--accent-primary)]" />
-            <span className="absolute -bottom-1 -right-1 h-2 w-2 border-b border-r border-[var(--accent-primary)]" />
-          </>
-        )}
-
-        {showBadge && (
-          <span className="font-code text-[8px] font-semibold tracking-[0.16em] text-[var(--text-primary)] uppercase">
-            {state.label ||
-              (isRoom
-                ? state.pressed
-                  ? "ORBITING"
-                  : "DRAG 360°"
+        <div
+          className={`relative flex items-center justify-center transition-[width,height,border-radius,border-color,background-color,opacity,transform] duration-200 ease-out ${
+            state.visible ? "opacity-100" : "opacity-0"
+          } ${
+            isRoom
+              ? "h-16 w-16 rounded-full border border-dashed border-[var(--accent-primary)] bg-[var(--bg-elevated)] backdrop-blur-md"
+              : is3DObject
+                ? "h-14 w-16 rounded-md border border-[var(--accent-secondary)] bg-[var(--bg-elevated)] backdrop-blur-md"
                 : isProject
-                  ? "CASE"
-                  : is3DObject
-                    ? "INSPECT"
-                    : "")}
-          </span>
-        )}
+                  ? "h-16 w-16 rounded-full border border-[var(--accent-primary)] bg-[var(--bg-elevated)] backdrop-blur-md"
+                  : isLink
+                    ? "h-10 w-10 rounded-md border border-[var(--accent-primary)]/80 bg-[var(--accent-primary)]/10"
+                    : "h-7 w-7 rounded-full border border-[var(--text-primary)]/35 bg-transparent"
+          } ${state.pressed ? "scale-90" : "scale-100"}`}
+        >
+          {(is3DObject || isLink) && (
+            <>
+              <span className="absolute -left-1 -top-1 h-2 w-2 border-l border-t border-[var(--accent-primary)]" />
+              <span className="absolute -right-1 -top-1 h-2 w-2 border-r border-t border-[var(--accent-primary)]" />
+              <span className="absolute -bottom-1 -left-1 h-2 w-2 border-b border-l border-[var(--accent-primary)]" />
+              <span className="absolute -bottom-1 -right-1 h-2 w-2 border-b border-r border-[var(--accent-primary)]" />
+            </>
+          )}
+
+          {showBadge && (
+            <span className="font-code text-[8px] font-semibold tracking-[0.16em] text-[var(--text-primary)] uppercase">
+              {state.label ||
+                (isRoom
+                  ? state.pressed
+                    ? "ORBITING"
+                    : "DRAG 360°"
+                  : isProject
+                    ? "CASE"
+                    : is3DObject
+                      ? "INSPECT"
+                      : "")}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Central Precision Pointer */}

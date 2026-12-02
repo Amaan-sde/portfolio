@@ -182,11 +182,11 @@ export function HeroSection() {
     <section
       id="hero"
       ref={sectionRef}
-      className="relative min-h-screen w-full overflow-hidden bg-[var(--bg-primary)]"
+      className="relative min-h-screen supports-[min-height:100dvh]:min-h-dvh w-full overflow-hidden bg-[var(--bg-primary)]"
     >
       <div
         ref={pinRef}
-        className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden"
+        className="relative flex min-h-screen supports-[min-height:100dvh]:min-h-dvh w-full flex-col justify-between overflow-hidden"
       >
         {/* True 360° Interactive Architectural 3D Studio */}
         <HeroWorkspaceCanvas
@@ -310,7 +310,7 @@ export function HeroSection() {
         </div>
 
         {/* Bottom Studio Control Bar (Always Accessible: Scroll Cue + 360° Explore Toggle) */}
-        <div className="relative z-30 mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 pb-6 sm:px-8">
+        <div className="pointer-events-none relative z-30 mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 pb-6 sm:px-8">
           {/* Initial Scroll Hint */}
           <div
             ref={initialCueRef}
@@ -323,7 +323,7 @@ export function HeroSection() {
           </div>
 
           {/* 360° Exploration Controls */}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="pointer-events-auto ml-auto flex items-center gap-2">
             {exploreMode ? (
               <>
                 <button

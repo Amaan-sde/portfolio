@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -21,12 +22,37 @@ import { gsap, registerGsapPlugins, ScrollTrigger } from "@/lib/gsap";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { BookStageCanvas } from "@/components/three/BookStageCanvas";
 import type { BookInteractAction } from "@/components/three/Book3DScene";
-import { AboutChapterView } from "@/components/chapters/AboutChapterView";
-import { SkillsChapterView } from "@/components/chapters/SkillsChapterView";
-import { ExperienceChapterView } from "@/components/chapters/ExperienceChapterView";
-import { ProjectsChapterView } from "@/components/chapters/ProjectsChapterView";
-import { ContactChapterView } from "@/components/chapters/ContactChapterView";
 import { GitHubIcon } from "@/components/ui/BrandIcons";
+
+const loadAboutChapter = () => import("@/components/chapters/AboutChapterView");
+const loadSkillsChapter = () => import("@/components/chapters/SkillsChapterView");
+const loadExperienceChapter = () =>
+  import("@/components/chapters/ExperienceChapterView");
+const loadProjectsChapter = () =>
+  import("@/components/chapters/ProjectsChapterView");
+const loadContactChapter = () =>
+  import("@/components/chapters/ContactChapterView");
+
+const AboutChapterView = dynamic(
+  () => loadAboutChapter().then((m) => m.AboutChapterView),
+  { ssr: false }
+);
+const SkillsChapterView = dynamic(
+  () => loadSkillsChapter().then((m) => m.SkillsChapterView),
+  { ssr: false }
+);
+const ExperienceChapterView = dynamic(
+  () => loadExperienceChapter().then((m) => m.ExperienceChapterView),
+  { ssr: false }
+);
+const ProjectsChapterView = dynamic(
+  () => loadProjectsChapter().then((m) => m.ProjectsChapterView),
+  { ssr: false }
+);
+const ContactChapterView = dynamic(
+  () => loadContactChapter().then((m) => m.ContactChapterView),
+  { ssr: false }
+);
 
 interface ChapterAnchorBand {
   id: string;
@@ -53,6 +79,7 @@ export function BookExperienceSection() {
   const [activeChapterIdx, setActiveChapterIdx] = useState<number | null>(null);
   const [chapterProgress, setChapterProgress] = useState(0);
   const [overlayAlphaState, setOverlayAlphaState] = useState(0);
+  const [bookOccluded, setBookOccluded] = useState(false);
   const [stageLabel, setStageLabel] = useState("VOL.01 // DIGITAL ENGINEERING CODEX");
   const [hoverLabel, setHoverLabel] = useState<string | null>(null);
 
@@ -67,6 +94,56 @@ export function BookExperienceSection() {
     email: "",
     message: "",
   });
+
+  // Pre-warm dynamic chapter chunks only when browser idle so active Hero interactions never hitch
+  useEffect(() => {
+    const loaders = [
+      loadAboutChapter,
+      loadSkillsChapter,
+      loadExperienceChapter,
+      loadProjectsChapter,
+      loadContactChapter,
+    ];
+    let cancelled = false;
+    const timers: number[] = [];
+    const idleIds: number[] = [];
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    loaders.forEach((loader, idx) => {
+      const id = window.setTimeout(() => {
+        if (cancelled) return;
+        const run = () => {
+          if (!cancelled) void loader();
+        };
+        if (typeof win.requestIdleCallback === "function") {
+          idleIds.push(win.requestIdleCallback(run, { timeout: 2500 }));
+        } else {
+          run();
+        }
+      }, 1500 + idx * 220);
+      timers.push(id);
+    });
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+      if (typeof win.cancelIdleCallback === "function") {
+        idleIds.forEach((id) => win.cancelIdleCallback?.(id));
+      }
+    };
+  }, []);
+
+  // Pause underlying 3D book loop once a chapter overlay completely covers the viewport and finishes settling
+  useEffect(() => {
+    if (overlayAlphaState < 0.995) {
+      const id = requestAnimationFrame(() => setBookOccluded(false));
+      return () => cancelAnimationFrame(id);
+    }
+    const timer = window.setTimeout(() => setBookOccluded(true), 420);
+    return () => window.clearTimeout(timer);
+  }, [overlayAlphaState]);
 
   useEffect(() => {
     registerGsapPlugins();
@@ -264,14 +341,15 @@ export function BookExperienceSection() {
         );
       })}
 
-      {/* Sticky 100vh Stage: 3D Physical Book Source + Emerged Full-Screen Chapter Overlay */}
-      <div className="sticky top-0 h-screen w-full overflow-hidden">
+      {/* Sticky Viewport Stage: 3D Physical Book Source + Emerged Full-Screen Chapter Overlay */}
+      <div className="sticky top-0 h-screen supports-[height:100dvh]:h-dvh w-full overflow-hidden">
         {/* Layer 1: WebGL 3D Source Book & Physical Page Flight */}
         <div className="relative z-10 h-full w-full">
           <BookStageCanvas
             scrollProgressRef={scrollProgressRef}
             selectedSkillId={selectedSkillId}
             activeExpIndex={activeExpIndex}
+            isOccluded={bookOccluded}
             onAction={handleBookAction}
             onHoverRegionChange={setHoverLabel}
           />

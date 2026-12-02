@@ -111,6 +111,9 @@ function BookChoreographer({
     const kCam = 1 - Math.exp(-9 * dt);
 
     const sp = THREE.MathUtils.clamp(scrollProgressRef.current, 0, 1);
+    const neededStage =
+      sp > 0.72 ? 5 : sp > 0.48 ? 3 : sp > 0.2 ? 2 : sp > 0.04 ? 1 : 0;
+    textureSet.ensureUpToStage(neededStage);
     const choreo = evaluateBookChoreography(sp);
 
     let turnedCount = 0;
@@ -260,6 +263,24 @@ function BookChoreographer({
       scratchQuatRef.current.euler.copy(bookRoot.rotation);
       ws.bookQuaternion.setFromEuler(scratchQuatRef.current.euler);
       ws.bookScale = nextScale;
+      ws.coverOpen = coverOpen;
+
+      let topRight = TOTAL_SHEETS - 1;
+      for (let i = 0; i < TOTAL_SHEETS; i++) {
+        if ((sheetTurnsRef.current[i] ?? 0) < 0.99) {
+          topRight = i;
+          break;
+        }
+      }
+      let topLeft = -1;
+      for (let i = TOTAL_SHEETS - 1; i >= 0; i--) {
+        if ((sheetTurnsRef.current[i] ?? 0) > 0.01) {
+          topLeft = i;
+          break;
+        }
+      }
+      ws.topRightIdx = topRight;
+      ws.topLeftIdx = topLeft;
     }
 
     const ws = worldStateRef.current;
@@ -276,11 +297,11 @@ function BookChoreographer({
     if (
       !prefersReducedMotion &&
       choreo.activeChapterIndex === null &&
-      sp > 0.22 &&
-      sp < 0.39
+      sp > 0.24 &&
+      sp < 0.37
     ) {
       pulseTimerRef.current += delta;
-      if (pulseTimerRef.current >= 0.075) {
+      if (pulseTimerRef.current >= 0.1) {
         pulseTimerRef.current = 0;
         textureSet.updateTechPulse(
           theme,
@@ -305,7 +326,7 @@ export function Book3DScene({
   onAction,
   onHoverRegionChange,
 }: Book3DSceneProps) {
-  const { gl } = useThree();
+  const { gl, invalidate } = useThree();
   const bookRootRef = useRef<THREE.Group>(null);
   const frontCoverPivotRef = useRef<THREE.Group>(null);
   const rightStackRef = useRef<THREE.Mesh>(null);
@@ -324,10 +345,13 @@ export function Book3DScene({
     camForward: new THREE.Vector3(0, 0, -1),
     camFovRad: THREE.MathUtils.degToRad(42),
     camAspect: 1.6,
+    coverOpen: 0,
+    topRightIdx: 0,
+    topLeftIdx: -1,
   });
 
   const isDark = theme === "dark";
-  const maxAniso = gl.capabilities.getMaxAnisotropy();
+  const maxAniso = Math.min(isMobile ? 4 : 8, gl.capabilities.getMaxAnisotropy());
 
   const textureSet = useMemo(() => {
     return createBookTextureSet(
@@ -346,19 +370,31 @@ export function Book3DScene({
   );
 
   useEffect(() => {
+    let rafId = 0;
+    const step = () => {
+      const hasMore = textureSet.prepareNextStage();
+      invalidate();
+      if (hasMore) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+    rafId = requestAnimationFrame(step);
     return () => {
+      cancelAnimationFrame(rafId);
       textureSet.dispose();
       edgeStripesTex.dispose();
     };
-  }, [textureSet, edgeStripesTex]);
+  }, [textureSet, edgeStripesTex, invalidate]);
 
   useEffect(() => {
     textureSet.updateTech(theme, selectedSkillId, hoveredSkillRef.current, 0.35);
-  }, [selectedSkillId, theme, textureSet]);
+    invalidate();
+  }, [selectedSkillId, theme, textureSet, invalidate]);
 
   useEffect(() => {
     textureSet.updateExp(theme, activeExpIndex);
-  }, [activeExpIndex, theme, textureSet]);
+    invalidate();
+  }, [activeExpIndex, theme, textureSet, invalidate]);
 
   const findHitRegion = (
     sheetIdx: number,

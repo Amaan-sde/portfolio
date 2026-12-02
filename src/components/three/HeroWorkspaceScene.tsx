@@ -1,17 +1,204 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { ThemeMode } from "@/components/providers/ThemeProvider";
 import { PORTFOLIO_CONFIG, StudioPosterConfig } from "@/data/portfolio";
+
+interface RoomOrbitControlsProps {
+  controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
+  isDraggingRef: React.MutableRefObject<boolean>;
+  onDragStart?: () => void;
+  target: THREE.Vector3;
+}
+
+const ROOM_BOUNDS = {
+  minX: -3.2,
+  maxX: 3.2,
+  minY: -0.3,
+  maxY: 2.3,
+  minZ: -2.7,
+  maxZ: 3.6,
+};
+
+function clampCameraRadiallyToRoom(
+  camera: THREE.Camera,
+  target: THREE.Vector3,
+  offsetScratch: THREE.Vector3
+) {
+  offsetScratch.copy(camera.position).sub(target);
+  let scale = 1;
+
+  const endX = target.x + offsetScratch.x;
+  if (endX < ROOM_BOUNDS.minX && offsetScratch.x < -1e-5) {
+    scale = Math.min(scale, (ROOM_BOUNDS.minX - target.x) / offsetScratch.x);
+  } else if (endX > ROOM_BOUNDS.maxX && offsetScratch.x > 1e-5) {
+    scale = Math.min(scale, (ROOM_BOUNDS.maxX - target.x) / offsetScratch.x);
+  }
+
+  const endY = target.y + offsetScratch.y;
+  if (endY < ROOM_BOUNDS.minY && offsetScratch.y < -1e-5) {
+    scale = Math.min(scale, (ROOM_BOUNDS.minY - target.y) / offsetScratch.y);
+  } else if (endY > ROOM_BOUNDS.maxY && offsetScratch.y > 1e-5) {
+    scale = Math.min(scale, (ROOM_BOUNDS.maxY - target.y) / offsetScratch.y);
+  }
+
+  const endZ = target.z + offsetScratch.z;
+  if (endZ < ROOM_BOUNDS.minZ && offsetScratch.z < -1e-5) {
+    scale = Math.min(scale, (ROOM_BOUNDS.minZ - target.z) / offsetScratch.z);
+  } else if (endZ > ROOM_BOUNDS.maxZ && offsetScratch.z > 1e-5) {
+    scale = Math.min(scale, (ROOM_BOUNDS.maxZ - target.z) / offsetScratch.z);
+  }
+
+  if (scale < 1) {
+    offsetScratch.multiplyScalar(Math.max(0.05, scale));
+    camera.position.copy(target).add(offsetScratch);
+    camera.lookAt(target);
+  }
+}
+
+function RoomOrbitControls({
+  controlsRef,
+  isDraggingRef,
+  onDragStart,
+  target,
+}: RoomOrbitControlsProps) {
+  const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const events = useThree((s) => s.events);
+  const invalidate = useThree((s) => s.invalidate);
+  const offsetScratch = useMemo(() => new THREE.Vector3(), []);
+
+  const domElement = (events.connected as HTMLElement | undefined) || gl.domElement;
+
+  const instanceRef = useRef<OrbitControlsImpl | null>(null);
+
+  useEffect(() => {
+    const ctrl = new OrbitControlsImpl(camera);
+    ctrl.enableDamping = true;
+    ctrl.dampingFactor = 0.055;
+    ctrl.enablePan = false;
+    ctrl.minDistance = 1.35;
+    ctrl.maxDistance = 2.85;
+    ctrl.minPolarAngle = Math.PI * 0.28;
+    ctrl.maxPolarAngle = Math.PI * 0.54;
+    ctrl.target.copy(target);
+    ctrl.connect(domElement);
+    ctrl.update();
+
+    instanceRef.current = ctrl;
+    controlsRef.current = ctrl;
+
+    const onChange = () => {
+      clampCameraRadiallyToRoom(camera, ctrl.target, offsetScratch);
+      invalidate();
+    };
+    const onStart = () => {
+      isDraggingRef.current = true;
+      onDragStart?.();
+    };
+    const onEnd = () => {
+      isDraggingRef.current = false;
+    };
+
+    ctrl.addEventListener("change", onChange);
+    ctrl.addEventListener("start", onStart);
+    ctrl.addEventListener("end", onEnd);
+
+    return () => {
+      isDraggingRef.current = false;
+      ctrl.removeEventListener("change", onChange);
+      ctrl.removeEventListener("start", onStart);
+      ctrl.removeEventListener("end", onEnd);
+      if (instanceRef.current === ctrl) {
+        instanceRef.current = null;
+      }
+      if (controlsRef.current === ctrl) {
+        controlsRef.current = null;
+      }
+      ctrl.dispose();
+      domElement.style.touchAction = "";
+    };
+  }, [
+    camera,
+    controlsRef,
+    domElement,
+    invalidate,
+    isDraggingRef,
+    offsetScratch,
+    onDragStart,
+    target,
+  ]);
+
+  useFrame((_, delta) => {
+    const ctrl = instanceRef.current;
+    if (!ctrl || !ctrl.enabled) return;
+    // Normalize exponential damping to 60Hz reference so 120Hz ProMotion & 60Hz screens feel identical
+    const step = Math.min(Math.max(delta, 0.001), 0.05) * 60;
+    ctrl.dampingFactor = 1 - Math.pow(1 - 0.055, step);
+    ctrl.update();
+    clampCameraRadiallyToRoom(camera, ctrl.target, offsetScratch);
+  }, -1);
+
+  return null;
+}
 
 export interface HeroRoomInteraction {
   id: string;
   title: string;
   detail: string;
+}
+
+function InteractiveRoomGroup({
+  id,
+  title,
+  detail,
+  position,
+  rotation,
+  isDraggingRef,
+  hoveredObjRef,
+  onApplyHover,
+  onObjectInteract,
+  onClickExtra,
+  children,
+}: {
+  id: string;
+  title: string;
+  detail: string;
+  position?: [number, number, number];
+  rotation?: [number, number, number];
+  isDraggingRef: React.MutableRefObject<boolean>;
+  hoveredObjRef: React.MutableRefObject<string | null>;
+  onApplyHover: (id: string | null) => void;
+  onObjectInteract: (info: HeroRoomInteraction) => void;
+  onClickExtra?: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <group
+      position={position}
+      rotation={rotation}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        if (isDraggingRef.current) return;
+        onApplyHover(id);
+      }}
+      onPointerOut={() => {
+        if (hoveredObjRef.current === id) {
+          onApplyHover(null);
+        }
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClickExtra?.();
+        onObjectInteract({ id, title, detail });
+      }}
+    >
+      {children}
+    </group>
+  );
 }
 
 interface HeroWorkspaceSceneProps {
@@ -255,6 +442,53 @@ function createChecklistTexture(
   return tex;
 }
 
+function InstancedRibs({
+  color,
+  roughness = 0.7,
+}: {
+  color: string;
+  roughness?: number;
+}) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const geometry = useMemo(() => new THREE.BoxGeometry(0.02, 4.0, 0.06), []);
+  const material = useMemo(
+    () => new THREE.MeshStandardMaterial({ color, roughness }),
+    [color, roughness]
+  );
+
+  useEffect(() => {
+    const inst = meshRef.current;
+    if (!inst) return;
+    const dummy = new THREE.Object3D();
+    for (let idx = 0; idx < 16; idx++) {
+      dummy.position.set(0.015, 0, -2.6 + idx * 0.24);
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+    };
+  }, [geometry]);
+
+  useEffect(() => {
+    return () => {
+      material.dispose();
+    };
+  }, [material]);
+
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[geometry, material, 16]}
+      frustumCulled={false}
+    />
+  );
+}
+
 function createStudioScreenTexture(
   mode: "primary" | "secondary",
   theme: ThemeMode
@@ -268,21 +502,29 @@ function createStudioScreenTexture(
   texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
 
-  const draw = (time: number, currentTheme: ThemeMode) => {
-    if (!ctx) return;
+  const bgCanvas = document.createElement("canvas");
+  bgCanvas.width = 768;
+  bgCanvas.height = 384;
+  const bgCtx = bgCanvas.getContext("2d");
+  let cachedTheme: ThemeMode | null = null;
+
+  const ensureBgCache = (currentTheme: ThemeMode) => {
+    if (!bgCtx || cachedTheme === currentTheme) return;
+    cachedTheme = currentTheme;
     const isDark = currentTheme === "dark";
-    ctx.fillStyle = isDark ? "#080E0B" : "#F8F3EA";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = isDark ? "#111C16" : "#E8DEC9";
-    ctx.fillRect(0, 0, canvas.width, 30);
+    bgCtx.fillStyle = isDark ? "#080E0B" : "#F8F3EA";
+    bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
 
-    ctx.fillStyle = isDark ? "#65FF4F" : "#C45730";
-    ctx.fillRect(0, 29, canvas.width, 2);
+    bgCtx.fillStyle = isDark ? "#111C16" : "#E8DEC9";
+    bgCtx.fillRect(0, 0, bgCanvas.width, 30);
 
-    ctx.font = "12px monospace";
-    ctx.fillStyle = isDark ? "#B6C5BC" : "#4E433B";
-    ctx.fillText(
+    bgCtx.fillStyle = isDark ? "#65FF4F" : "#C45730";
+    bgCtx.fillRect(0, 29, bgCanvas.width, 2);
+
+    bgCtx.font = "12px monospace";
+    bgCtx.fillStyle = isDark ? "#B6C5BC" : "#4E433B";
+    bgCtx.fillText(
       mode === "primary"
         ? "AMAAN_KHAN // ARCHITECTURAL_CORE.TSX"
         : "DISTRIBUTED_SYSTEMS // TELEMETRY_NODE",
@@ -291,20 +533,19 @@ function createStudioScreenTexture(
     );
 
     if (mode === "primary") {
-      // Glowing emerald atmospheric gradient backdrop
-      const screenGlow = ctx.createRadialGradient(540, 210, 20, 540, 210, 240);
+      const screenGlow = bgCtx.createRadialGradient(540, 210, 20, 540, 210, 240);
       screenGlow.addColorStop(
         0,
         isDark ? "rgba(101, 255, 79, 0.22)" : "rgba(196, 87, 48, 0.14)"
       );
       screenGlow.addColorStop(1, "transparent");
-      ctx.fillStyle = screenGlow;
-      ctx.fillRect(150, 31, canvas.width - 150, canvas.height - 31);
+      bgCtx.fillStyle = screenGlow;
+      bgCtx.fillRect(150, 31, bgCanvas.width - 150, bgCanvas.height - 31);
 
-      ctx.fillStyle = isDark
+      bgCtx.fillStyle = isDark
         ? "rgba(101, 255, 79, 0.06)"
         : "rgba(196, 87, 48, 0.05)";
-      ctx.fillRect(0, 31, 152, canvas.height - 31);
+      bgCtx.fillRect(0, 31, 152, bgCanvas.height - 31);
 
       const files = [
         "src/core/neural.ts",
@@ -314,7 +555,7 @@ function createStudioScreenTexture(
         "src/data/portfolio.ts",
       ];
       files.forEach((f, idx) => {
-        ctx.fillStyle =
+        bgCtx.fillStyle =
           idx === 0
             ? isDark
               ? "#65FF4F"
@@ -322,9 +563,73 @@ function createStudioScreenTexture(
             : isDark
               ? "#6C7D74"
               : "#7C6E63";
-        ctx.fillText(f, 12, 58 + idx * 26);
+        bgCtx.fillText(f, 12, 58 + idx * 26);
       });
 
+      bgCtx.strokeStyle = isDark
+        ? "rgba(101, 255, 79, 0.45)"
+        : "rgba(196, 87, 48, 0.4)";
+      bgCtx.lineWidth = 1.4;
+      bgCtx.strokeRect(552, 50, 192, 176);
+
+      const pts = [
+        [586, 98],
+        [586, 178],
+        [648, 84],
+        [648, 138],
+        [648, 194],
+        [710, 138],
+      ];
+      bgCtx.strokeStyle = isDark
+        ? "rgba(16, 185, 129, 0.55)"
+        : "rgba(77, 107, 83, 0.45)";
+      [
+        [0, 2],
+        [0, 3],
+        [1, 3],
+        [1, 4],
+        [2, 5],
+        [3, 5],
+        [4, 5],
+      ].forEach(([a, b]) => {
+        bgCtx.beginPath();
+        bgCtx.moveTo(pts[a][0], pts[a][1]);
+        bgCtx.lineTo(pts[b][0], pts[b][1]);
+        bgCtx.stroke();
+      });
+    } else {
+      const grad = bgCtx.createRadialGradient(384, 192, 24, 384, 192, 320);
+      grad.addColorStop(
+        0,
+        isDark ? "rgba(101, 255, 79, 0.32)" : "rgba(196, 87, 48, 0.16)"
+      );
+      grad.addColorStop(
+        0.55,
+        isDark ? "rgba(16, 185, 129, 0.22)" : "rgba(77, 107, 83, 0.1)"
+      );
+      grad.addColorStop(1, "transparent");
+      bgCtx.fillStyle = grad;
+      bgCtx.fillRect(0, 31, bgCanvas.width, bgCanvas.height - 31);
+
+      for (let i = 0; i < 12; i++) {
+        const bh = 24 + ((i * 29) % 48);
+        bgCtx.fillStyle = isDark
+          ? i % 2 === 0
+            ? "rgba(101, 255, 79, 0.55)"
+            : "rgba(16, 185, 129, 0.65)"
+          : "rgba(196, 87, 48, 0.45)";
+        bgCtx.fillRect(46 + i * 56, 354 - bh, 32, bh);
+      }
+    }
+  };
+
+  const draw = (time: number, currentTheme: ThemeMode) => {
+    if (!ctx) return;
+    ensureBgCache(currentTheme);
+    ctx.drawImage(bgCanvas, 0, 0);
+    const isDark = currentTheme === "dark";
+
+    if (mode === "primary") {
       const offset = (time * 16) % 180;
       const palette = isDark
         ? ["#65FF4F", "#10B981", "#A3E635", "#ECF2EE"]
@@ -348,11 +653,6 @@ function createStudioScreenTexture(
         ctx.fillRect(188 + indent + w1 + w2, y, w3, 6);
       }
 
-      ctx.strokeStyle = isDark
-        ? "rgba(101, 255, 79, 0.45)"
-        : "rgba(196, 87, 48, 0.4)";
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(552, 50, 192, 176);
       const pts = [
         [586, 98],
         [586, 178],
@@ -361,23 +661,6 @@ function createStudioScreenTexture(
         [648, 194],
         [710, 138],
       ];
-      ctx.strokeStyle = isDark
-        ? "rgba(16, 185, 129, 0.55)"
-        : "rgba(77, 107, 83, 0.45)";
-      [
-        [0, 2],
-        [0, 3],
-        [1, 3],
-        [1, 4],
-        [2, 5],
-        [3, 5],
-        [4, 5],
-      ].forEach(([a, b]) => {
-        ctx.beginPath();
-        ctx.moveTo(pts[a][0], pts[a][1]);
-        ctx.lineTo(pts[b][0], pts[b][1]);
-        ctx.stroke();
-      });
       pts.forEach(([px, py], i) => {
         ctx.fillStyle =
           Math.floor(time * 2) % pts.length === i
@@ -392,20 +675,6 @@ function createStudioScreenTexture(
         ctx.fill();
       });
     } else {
-      // Secondary ultrawide display: emerald telemetry wave chart
-      const grad = ctx.createRadialGradient(384, 192, 24, 384, 192, 320);
-      grad.addColorStop(
-        0,
-        isDark ? "rgba(101, 255, 79, 0.32)" : "rgba(196, 87, 48, 0.16)"
-      );
-      grad.addColorStop(
-        0.55,
-        isDark ? "rgba(16, 185, 129, 0.22)" : "rgba(77, 107, 83, 0.1)"
-      );
-      grad.addColorStop(1, "transparent");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 31, canvas.width, canvas.height - 31);
-
       ctx.strokeStyle = isDark ? "#65FF4F" : "#C45730";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -416,17 +685,6 @@ function createStudioScreenTexture(
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
-
-      // Clean bar widgets below wave
-      for (let i = 0; i < 12; i++) {
-        const bh = 24 + ((i * 29) % 48);
-        ctx.fillStyle = isDark
-          ? i % 2 === 0
-            ? "rgba(101, 255, 79, 0.55)"
-            : "rgba(16, 185, 129, 0.65)"
-          : "rgba(196, 87, 48, 0.45)";
-        ctx.fillRect(46 + i * 56, 354 - bh, 32, bh);
-      }
     }
 
     texture.needsUpdate = true;
@@ -519,11 +777,18 @@ export function HeroWorkspaceScene({
   onObjectInteract,
 }: HeroWorkspaceSceneProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const isDraggingRef = useRef(false);
   const lampSpotRef = useRef<THREE.SpotLight>(null);
   const [lampOn, setLampOn] = useState(true);
-  const [hoveredObj, setHoveredObj] = useState<string | null>(null);
+  const hoveredObjRef = useRef<string | null>(null);
+  const poster0MatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const poster1MatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const displayLeftMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const displayRightMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const lampMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
   const isDark = theme === "dark";
+  const accentColor = isDark ? "#65FF4F" : "#C45730";
 
   const textures = useMemo(() => {
     const posterMap: Record<string, THREE.CanvasTexture> = {};
@@ -564,34 +829,42 @@ export function HeroWorkspaceScene({
     const controls = controlsRef.current;
     if (!controls) return;
     if (exploreMode) {
+      const prevDamping = controls.enableDamping;
+      controls.enableDamping = false;
       controls.object.position.copy(DEFAULT_CAM_POS);
       controls.target.copy(EXPLORE_CENTER);
       controls.update();
+      controls.enableDamping = prevDamping;
     }
   }, [exploreMode, resetSignal]);
 
+  const { invalidate } = useThree();
   const frameAcc = useRef(0);
+  const screenToggleRef = useRef(false);
   const targetCam = useMemo(() => new THREE.Vector3(), []);
   const targetLook = useMemo(() => new THREE.Vector3(), []);
+
+  useEffect(() => {
+    invalidate();
+  }, [theme, lampOn, exploreMode, invalidate]);
 
   useFrame((state, delta) => {
     const t = state.clock.getElapsedTime();
 
     if (!prefersReducedMotion) {
       frameAcc.current += delta;
-      if (frameAcc.current >= 0.08) {
+      if (frameAcc.current >= 0.11) {
         frameAcc.current = 0;
-        textures.primaryScreen.draw(t, theme);
-        textures.secondaryScreen.draw(t, theme);
+        screenToggleRef.current = !screenToggleRef.current;
+        if (screenToggleRef.current) {
+          textures.primaryScreen.draw(t, theme);
+        } else {
+          textures.secondaryScreen.draw(t, theme);
+        }
       }
     }
 
-    if (exploreMode) {
-      // Hard interior room boundary clamp so camera never penetrates ceiling, floor, or walls
-      state.camera.position.x = THREE.MathUtils.clamp(state.camera.position.x, -3.2, 3.2);
-      state.camera.position.y = THREE.MathUtils.clamp(state.camera.position.y, -0.3, 2.3);
-      state.camera.position.z = THREE.MathUtils.clamp(state.camera.position.z, -2.7, 3.6);
-    } else {
+    if (!exploreMode) {
       const scroll = THREE.MathUtils.clamp(scrollProgressRef.current, 0, 1);
 
       const px = isMobile ? 0 : state.pointer.x * 0.22;
@@ -639,30 +912,79 @@ export function HeroWorkspaceScene({
   const ledCyan = isDark ? "#65FF4F" : "#FFE4B5";
   const ledBlue = isDark ? "#10B981" : "#C45730";
   const beanbagColor = isDark ? "#183B28" : "#B56A48";
-  const accentColor = isDark ? "#65FF4F" : "#C45730";
   const roomBg = isDark ? "#090D0B" : "#E7DCCB";
 
-  const bindInteractive = (
-    id: string,
-    title: string,
-    detail: string,
-    onClickExtra?: () => void
-  ) => ({
-    onPointerOver: (e: { stopPropagation: () => void }) => {
-      e.stopPropagation();
-      setHoveredObj(id);
-      document.body.style.cursor = "pointer";
+  const sharedMats = useMemo(
+    () => ({
+      ledCyanMat: new THREE.MeshBasicMaterial({ color: ledCyan }),
+      accentBasicMat: new THREE.MeshBasicMaterial({ color: accentColor }),
+      seamMat: new THREE.MeshStandardMaterial({
+        color: metalColor,
+        roughness: 0.6,
+      }),
+      chairMat: new THREE.MeshStandardMaterial({
+        color: chairLeather,
+        roughness: 0.62,
+      }),
+      chromeMat: new THREE.MeshStandardMaterial({
+        color: chromeColor,
+        metalness: 0.8,
+        roughness: 0.24,
+      }),
+      darkMetalMat: new THREE.MeshStandardMaterial({
+        color: metalColor,
+        metalness: 0.72,
+        roughness: 0.3,
+      }),
+    }),
+    [ledCyan, accentColor, metalColor, chairLeather, chromeColor]
+  );
+
+  useEffect(() => {
+    return () => {
+      Object.values(sharedMats).forEach((m) => m.dispose());
+    };
+  }, [sharedMats]);
+
+  const applyHover = useCallback(
+    (nextId: string | null) => {
+      if (hoveredObjRef.current === nextId) return;
+      hoveredObjRef.current = nextId;
+
+      const poster0Id = PORTFOLIO_CONFIG.studioWall.posters[0]?.id;
+      const poster1Id = PORTFOLIO_CONFIG.studioWall.posters[1]?.id;
+
+      const setMat = (
+        mat: THREE.MeshStandardMaterial | null,
+        active: boolean,
+        intensity: number
+      ) => {
+        if (!mat) return;
+        mat.emissive.set(active ? accentColor : "#000000");
+        mat.emissiveIntensity = active ? intensity : 0;
+      };
+
+      setMat(poster0MatRef.current, Boolean(poster0Id && nextId === poster0Id), 0.25);
+      setMat(poster1MatRef.current, Boolean(poster1Id && nextId === poster1Id), 0.25);
+      setMat(displayLeftMatRef.current, nextId === "display", 0.25);
+      setMat(displayRightMatRef.current, nextId === "display", 0.25);
+      setMat(lampMatRef.current, nextId === "lamp", 0.35);
+
+      document.body.style.cursor = nextId ? "pointer" : "";
+      invalidate();
     },
-    onPointerOut: () => {
-      setHoveredObj(null);
+    [accentColor, invalidate]
+  );
+
+  const handleOrbitDragStart = useCallback(() => {
+    applyHover(null);
+  }, [applyHover]);
+
+  useEffect(() => {
+    return () => {
       document.body.style.cursor = "";
-    },
-    onClick: (e: { stopPropagation: () => void }) => {
-      e.stopPropagation();
-      onClickExtra?.();
-      onObjectInteract({ id, title, detail });
-    },
-  });
+    };
+  }, []);
 
   return (
     <>
@@ -730,16 +1052,11 @@ export function HeroWorkspaceScene({
       />
 
       {exploreMode && (
-        <OrbitControls
-          ref={controlsRef}
-          enableDamping
-          dampingFactor={0.055}
-          enablePan={false}
-          minDistance={1.35}
-          maxDistance={2.85}
-          minPolarAngle={Math.PI * 0.28}
-          maxPolarAngle={Math.PI * 0.54}
-          target={[EXPLORE_CENTER.x, EXPLORE_CENTER.y, EXPLORE_CENTER.z]}
+        <RoomOrbitControls
+          controlsRef={controlsRef}
+          isDraggingRef={isDraggingRef}
+          onDragStart={handleOrbitDragStart}
+          target={EXPLORE_CENTER}
         />
       )}
 
@@ -788,21 +1105,17 @@ export function HeroWorkspaceScene({
             <meshStandardMaterial color={ceilingColor} roughness={0.8} />
           </mesh>
           {/* Continuous Perimeter LED Light Strips */}
-          <mesh position={[0, -0.02, -3.72]}>
+          <mesh position={[0, -0.02, -3.72]} material={sharedMats.ledCyanMat}>
             <boxGeometry args={[7.8, 0.025, 0.04]} />
-            <meshBasicMaterial color={ledCyan} />
           </mesh>
-          <mesh position={[0, -0.02, 3.72]}>
+          <mesh position={[0, -0.02, 3.72]} material={sharedMats.ledCyanMat}>
             <boxGeometry args={[7.8, 0.025, 0.04]} />
-            <meshBasicMaterial color={ledCyan} />
           </mesh>
-          <mesh position={[-3.82, -0.02, 0]}>
+          <mesh position={[-3.82, -0.02, 0]} material={sharedMats.ledCyanMat}>
             <boxGeometry args={[0.04, 0.025, 7.5]} />
-            <meshBasicMaterial color={ledCyan} />
           </mesh>
-          <mesh position={[3.82, -0.02, 0]}>
+          <mesh position={[3.82, -0.02, 0]} material={sharedMats.ledCyanMat}>
             <boxGeometry args={[0.04, 0.025, 7.5]} />
-            <meshBasicMaterial color={ledCyan} />
           </mesh>
         </group>
 
@@ -815,9 +1128,8 @@ export function HeroWorkspaceScene({
 
           {/* Subtle Vertical Architectural Acoustic Panel Seams */}
           {[-3.0, -1.6, 0, 1.6, 3.0].map((sx, idx) => (
-            <mesh key={`seam-${idx}`} position={[sx, 0, 0.012]}>
+            <mesh key={`seam-${idx}`} position={[sx, 0, 0.012]} material={sharedMats.seamMat}>
               <boxGeometry args={[0.018, 4.0, 0.015]} />
-              <meshStandardMaterial color={metalColor} roughness={0.6} />
             </mesh>
           ))}
 
@@ -907,13 +1219,15 @@ export function HeroWorkspaceScene({
             </mesh>
 
             {/* Interactive Shelf Books (Middle Tier) */}
-            <group
+            <InteractiveRoomGroup
+              id="books"
+              title="DESK & STUDIO LIBRARY"
+              detail={PORTFOLIO_CONFIG.studioWall.deskBooks.join(" · ")}
               position={[0.22, -0.2, 0.04]}
-              {...bindInteractive(
-                "books",
-                "DESK & STUDIO LIBRARY",
-                PORTFOLIO_CONFIG.studioWall.deskBooks.join(" · ")
-              )}
+              isDraggingRef={isDraggingRef}
+              hoveredObjRef={hoveredObjRef}
+              onApplyHover={applyHover}
+              onObjectInteract={onObjectInteract}
             >
               {PORTFOLIO_CONFIG.studioWall.deskBooks.map((book, idx) => (
                 <mesh
@@ -936,7 +1250,7 @@ export function HeroWorkspaceScene({
                   />
                 </mesh>
               ))}
-            </group>
+            </InteractiveRoomGroup>
 
             {/* Lower Matte Graphite Cabinet */}
             <mesh position={[0, -1.3, 0]}>
@@ -953,13 +1267,8 @@ export function HeroWorkspaceScene({
             <meshStandardMaterial color={wallSideColor} roughness={0.86} />
           </mesh>
 
-          {/* Fluted Acoustic Rib Trim */}
-          {Array.from({ length: 16 }).map((_, idx) => (
-            <mesh key={`left-rib-${idx}`} position={[0.015, 0, -2.6 + idx * 0.24]}>
-              <boxGeometry args={[0.02, 4.0, 0.06]} />
-              <meshStandardMaterial color={metalColor} roughness={0.7} />
-            </mesh>
-          ))}
+          {/* Fluted Acoustic Rib Trim (Instanced 16 -> 1 draw call) */}
+          <InstancedRibs color={metalColor} roughness={0.7} />
 
           {/* Sleek Edge-Lit Floating Media Console Credenza */}
           <group position={[0.32, -1.52, -1.25]}>
@@ -985,25 +1294,22 @@ export function HeroWorkspaceScene({
 
           {/* Configurable Framed Wall Posters */}
           {PORTFOLIO_CONFIG.studioWall.posters[0] && (
-            <group
+            <InteractiveRoomGroup
+              id={PORTFOLIO_CONFIG.studioWall.posters[0].id}
+              title={PORTFOLIO_CONFIG.studioWall.posters[0].title}
+              detail={PORTFOLIO_CONFIG.studioWall.posters[0].subtitle}
               position={[0.05, 0.25, -2.1]}
               rotation={[0, Math.PI / 2, 0]}
-              {...bindInteractive(
-                PORTFOLIO_CONFIG.studioWall.posters[0].id,
-                PORTFOLIO_CONFIG.studioWall.posters[0].title,
-                PORTFOLIO_CONFIG.studioWall.posters[0].subtitle
-              )}
+              isDraggingRef={isDraggingRef}
+              hoveredObjRef={hoveredObjRef}
+              onApplyHover={applyHover}
+              onObjectInteract={onObjectInteract}
             >
               <mesh>
                 <boxGeometry args={[0.96, 1.24, 0.04]} />
                 <meshStandardMaterial
+                  ref={poster0MatRef}
                   color={metalColor}
-                  emissive={
-                    hoveredObj === PORTFOLIO_CONFIG.studioWall.posters[0].id
-                      ? accentColor
-                      : "#000000"
-                  }
-                  emissiveIntensity={0.25}
                 />
               </mesh>
               <mesh position={[0, 0, 0.025]}>
@@ -1012,29 +1318,26 @@ export function HeroWorkspaceScene({
                   map={textures.posters[PORTFOLIO_CONFIG.studioWall.posters[0].id]}
                 />
               </mesh>
-            </group>
+            </InteractiveRoomGroup>
           )}
 
           {PORTFOLIO_CONFIG.studioWall.posters[1] && (
-            <group
+            <InteractiveRoomGroup
+              id={PORTFOLIO_CONFIG.studioWall.posters[1].id}
+              title={PORTFOLIO_CONFIG.studioWall.posters[1].title}
+              detail={PORTFOLIO_CONFIG.studioWall.posters[1].subtitle}
               position={[0.05, 0.18, -0.95]}
               rotation={[0, Math.PI / 2, 0]}
-              {...bindInteractive(
-                PORTFOLIO_CONFIG.studioWall.posters[1].id,
-                PORTFOLIO_CONFIG.studioWall.posters[1].title,
-                PORTFOLIO_CONFIG.studioWall.posters[1].subtitle
-              )}
+              isDraggingRef={isDraggingRef}
+              hoveredObjRef={hoveredObjRef}
+              onApplyHover={applyHover}
+              onObjectInteract={onObjectInteract}
             >
               <mesh>
                 <boxGeometry args={[0.84, 1.1, 0.04]} />
                 <meshStandardMaterial
+                  ref={poster1MatRef}
                   color={metalColor}
-                  emissive={
-                    hoveredObj === PORTFOLIO_CONFIG.studioWall.posters[1].id
-                      ? accentColor
-                      : "#000000"
-                  }
-                  emissiveIntensity={0.25}
                 />
               </mesh>
               <mesh position={[0, 0, 0.025]}>
@@ -1043,18 +1346,20 @@ export function HeroWorkspaceScene({
                   map={textures.posters[PORTFOLIO_CONFIG.studioWall.posters[1].id]}
                 />
               </mesh>
-            </group>
+            </InteractiveRoomGroup>
           )}
 
           {/* Daily Checklist Board on Left Front Wall */}
-          <group
+          <InteractiveRoomGroup
+            id="memo-board"
+            title="DAILY COMPILER CHECKLIST"
+            detail="Learn · Build · Grow · Freedom — editable in portfolio.ts"
             position={[0.05, -0.58, -0.1]}
             rotation={[0, Math.PI / 2, 0]}
-            {...bindInteractive(
-              "memo-board",
-              "DAILY COMPILER CHECKLIST",
-              "Learn · Build · Grow · Freedom — editable in portfolio.ts"
-            )}
+            isDraggingRef={isDraggingRef}
+            hoveredObjRef={hoveredObjRef}
+            onApplyHover={applyHover}
+            onObjectInteract={onObjectInteract}
           >
             <mesh>
               <boxGeometry args={[0.76, 0.68, 0.02]} />
@@ -1064,7 +1369,7 @@ export function HeroWorkspaceScene({
               <planeGeometry args={[0.68, 0.6]} />
               <meshBasicMaterial map={textures.checklist} />
             </mesh>
-          </group>
+          </InteractiveRoomGroup>
         </group>
 
         {/* RIGHT ARCHITECTURAL WALL (x = +4.2) — Panoramic Backlit Studio Showcase Frame */}
@@ -1190,12 +1495,14 @@ export function HeroWorkspaceScene({
           </mesh>
 
           {/* Dual Widescreen Angled Displays (Matching Reference Workstation) */}
-          <group
-            {...bindInteractive(
-              "display",
-              "DUAL WORKSTATION DISPLAYS",
-              "Live TypeScript AST, shader pipelines, and distributed system telemetry."
-            )}
+          <InteractiveRoomGroup
+            id="display"
+            title="DUAL WORKSTATION DISPLAYS"
+            detail="Live TypeScript AST, shader pipelines, and distributed system telemetry."
+            isDraggingRef={isDraggingRef}
+            hoveredObjRef={hoveredObjRef}
+            onApplyHover={applyHover}
+            onObjectInteract={onObjectInteract}
           >
             {/* Left Primary Display */}
             <group position={[-0.64, 0.46, -0.22]} rotation={[0, 0.08, 0]}>
@@ -1206,11 +1513,10 @@ export function HeroWorkspaceScene({
               <mesh castShadow>
                 <boxGeometry args={[1.22, 0.62, 0.036]} />
                 <meshStandardMaterial
+                  ref={displayLeftMatRef}
                   color={metalColor}
                   metalness={0.65}
                   roughness={0.28}
-                  emissive={hoveredObj === "display" ? accentColor : "#000000"}
-                  emissiveIntensity={hoveredObj === "display" ? 0.25 : 0}
                 />
               </mesh>
               <mesh position={[0, 0, 0.022]}>
@@ -1228,11 +1534,10 @@ export function HeroWorkspaceScene({
               <mesh castShadow>
                 <boxGeometry args={[1.22, 0.62, 0.036]} />
                 <meshStandardMaterial
+                  ref={displayRightMatRef}
                   color={metalColor}
                   metalness={0.65}
                   roughness={0.28}
-                  emissive={hoveredObj === "display" ? accentColor : "#000000"}
-                  emissiveIntensity={hoveredObj === "display" ? 0.25 : 0}
                 />
               </mesh>
               <mesh position={[0, 0, 0.022]}>
@@ -1240,17 +1545,19 @@ export function HeroWorkspaceScene({
                 <meshBasicMaterial map={textures.secondaryScreen.texture} />
               </mesh>
             </group>
-          </group>
+          </InteractiveRoomGroup>
 
           {/* Toggleable Architect's Task Lamp */}
-          <group
+          <InteractiveRoomGroup
+            id="lamp"
+            title={lampOn ? "TASK LAMP — ON" : "TASK LAMP — OFF"}
+            detail="Click anytime to toggle practical desk lighting."
             position={[-1.32, 0.032, 0.02]}
-            {...bindInteractive(
-              "lamp",
-              lampOn ? "TASK LAMP — ON" : "TASK LAMP — OFF",
-              "Click anytime to toggle practical desk lighting.",
-              () => setLampOn((prev) => !prev)
-            )}
+            isDraggingRef={isDraggingRef}
+            hoveredObjRef={hoveredObjRef}
+            onApplyHover={applyHover}
+            onObjectInteract={onObjectInteract}
+            onClickExtra={() => setLampOn((prev) => !prev)}
           >
             <mesh>
               <cylinderGeometry args={[0.075, 0.085, 0.024, 16]} />
@@ -1267,18 +1574,17 @@ export function HeroWorkspaceScene({
             <mesh position={[0.23, 0.5, 0]} rotation={[0, 0, -0.6]}>
               <coneGeometry args={[0.08, 0.13, 16, 1, true]} />
               <meshStandardMaterial
+                ref={lampMatRef}
                 color={metalColor}
                 metalness={0.65}
                 side={THREE.DoubleSide}
-                emissive={hoveredObj === "lamp" ? accentColor : "#000000"}
-                emissiveIntensity={hoveredObj === "lamp" ? 0.35 : 0}
               />
             </mesh>
             <mesh position={[0.23, 0.46, 0]}>
               <sphereGeometry args={[0.028, 12, 12]} />
               <meshBasicMaterial color={lampOn ? "#FFE4B5" : "#3D4C43"} />
             </mesh>
-          </group>
+          </InteractiveRoomGroup>
 
           {/* Compact Desk Mug & Botanical Planter */}
           <mesh position={[0.68, 0.08, 0.22]}>
@@ -1291,78 +1597,65 @@ export function HeroWorkspaceScene({
         {/* SCULPTED FUTURISTIC ERGONOMIC DEVELOPER CHAIR */}
         <group position={[0.14, -0.58, -1.2]} rotation={[0, 0.36, 0]}>
           {/* Hydraulic Column */}
-          <mesh position={[0, -0.22, 0]}>
+          <mesh position={[0, -0.22, 0]} material={sharedMats.chromeMat}>
             <cylinderGeometry args={[0.03, 0.036, 0.34, 12]} />
-            <meshStandardMaterial color={chromeColor} metalness={0.82} roughness={0.22} />
           </mesh>
           {/* 5-Spoke Brushed Metallic Star Base */}
           {[0, 1, 2, 3, 4].map((spoke) => (
             <group key={`spoke-${spoke}`} rotation={[0, (spoke * Math.PI * 2) / 5, 0]}>
-              <mesh position={[0.17, -0.38, 0]}>
+              <mesh position={[0.17, -0.38, 0]} material={sharedMats.chromeMat}>
                 <boxGeometry args={[0.34, 0.026, 0.04]} />
-                <meshStandardMaterial color={chromeColor} metalness={0.8} roughness={0.25} />
               </mesh>
-              <mesh position={[0.32, -0.41, 0]}>
+              <mesh position={[0.32, -0.41, 0]} material={sharedMats.seamMat}>
                 <cylinderGeometry args={[0.024, 0.024, 0.024, 10]} />
-                <meshStandardMaterial color={metalColor} roughness={0.5} />
               </mesh>
             </group>
           ))}
 
           {/* Contoured Bolster Seat Pan */}
-          <mesh position={[0, -0.02, -0.06]} castShadow>
+          <mesh position={[0, -0.02, -0.06]} castShadow material={sharedMats.chairMat}>
             <boxGeometry args={[0.54, 0.075, 0.5]} />
-            <meshStandardMaterial color={chairLeather} roughness={0.62} />
           </mesh>
           {/* Side Seat Bolsters */}
           {[-0.25, 0.25].map((sx, si) => (
-            <mesh key={`sb-${si}`} position={[sx, 0.015, -0.06]} rotation={[0, 0, sx < 0 ? 0.25 : -0.25]}>
+            <mesh key={`sb-${si}`} position={[sx, 0.015, -0.06]} rotation={[0, 0, sx < 0 ? 0.25 : -0.25]} material={sharedMats.chairMat}>
               <boxGeometry args={[0.07, 0.06, 0.46]} />
-              <meshStandardMaterial color={chairLeather} roughness={0.58} />
             </mesh>
           ))}
 
           {/* Tall Ergonomic Backrest Spine + Bolstered Wings */}
           <group position={[0, 0.4, 0.16]} rotation={[-0.12, 0, 0]}>
-            <mesh castShadow>
+            <mesh castShadow material={sharedMats.chairMat}>
               <boxGeometry args={[0.42, 0.68, 0.055]} />
-              <meshStandardMaterial color={chairLeather} roughness={0.64} />
             </mesh>
             {/* Left & Right Contoured Side Wings */}
-            <mesh position={[-0.23, 0, -0.03]} rotation={[0, 0.34, 0]} castShadow>
+            <mesh position={[-0.23, 0, -0.03]} rotation={[0, 0.34, 0]} castShadow material={sharedMats.chairMat}>
               <boxGeometry args={[0.11, 0.64, 0.048]} />
-              <meshStandardMaterial color={chairLeather} roughness={0.6} />
             </mesh>
-            <mesh position={[0.23, 0, -0.03]} rotation={[0, -0.34, 0]} castShadow>
+            <mesh position={[0.23, 0, -0.03]} rotation={[0, -0.34, 0]} castShadow material={sharedMats.chairMat}>
               <boxGeometry args={[0.11, 0.64, 0.048]} />
-              <meshStandardMaterial color={chairLeather} roughness={0.6} />
             </mesh>
             {/* Subtle Lime-Green Illuminated Rear Spine Pip */}
-            <mesh position={[0, -0.1, 0.032]}>
+            <mesh position={[0, -0.1, 0.032]} material={sharedMats.accentBasicMat}>
               <boxGeometry args={[0.016, 0.38, 0.008]} />
-              <meshBasicMaterial color={accentColor} />
             </mesh>
             {/* Contoured Headrest + Green Chevron */}
-            <mesh position={[0, 0.4, -0.02]} rotation={[0.14, 0, 0]}>
+            <mesh position={[0, 0.4, -0.02]} rotation={[0.14, 0, 0]} material={sharedMats.chairMat}>
               <boxGeometry args={[0.24, 0.16, 0.055]} />
-              <meshStandardMaterial color={chairLeather} roughness={0.6} />
             </mesh>
-            <mesh position={[0, 0.41, 0.012]} rotation={[0.14, 0, 0]}>
+            <mesh position={[0, 0.41, 0.012]} rotation={[0.14, 0, 0]} material={sharedMats.accentBasicMat}>
               <boxGeometry args={[0.09, 0.02, 0.008]} />
-              <meshBasicMaterial color={accentColor} />
             </mesh>
           </group>
 
           {/* Ergonomic T-Armrests */}
           {[-0.31, 0.31].map((ax, ai) => (
             <group key={`arm-${ai}`} position={[ax, 0.12, -0.04]}>
-              <mesh position={[0, -0.08, 0]}>
+              <mesh position={[0, -0.08, 0]} material={sharedMats.darkMetalMat}>
                 <boxGeometry args={[0.035, 0.16, 0.04]} />
-                <meshStandardMaterial color={metalColor} metalness={0.7} roughness={0.3} />
               </mesh>
-              <mesh position={[0, 0.02, 0]}>
+              <mesh position={[0, 0.02, 0]} material={sharedMats.seamMat}>
                 <boxGeometry args={[0.065, 0.026, 0.28]} />
-                <meshStandardMaterial color={metalColor} roughness={0.42} />
               </mesh>
             </group>
           ))}

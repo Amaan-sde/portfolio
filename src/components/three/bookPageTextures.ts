@@ -381,6 +381,226 @@ export function drawPage01B(
   });
 }
 
+interface TechLayerCache {
+  key: string;
+  baseCanvas: HTMLCanvasElement;
+  nodesCanvas: HTMLCanvasElement;
+  activeEdges: Array<{
+    fromX: number;
+    fromY: number;
+    cx1: number;
+    cx2: number;
+    toX: number;
+    toY: number;
+  }>;
+  accentColor: string;
+  hits: BookHitRegion[];
+}
+
+function buildTechStaticLayers(
+  theme: ThemeMode,
+  selectedSkillId: string,
+  hoveredSkillId: string | null
+): TechLayerCache {
+  const p = getPalette(theme);
+  const baseCanvas = document.createElement("canvas");
+  baseCanvas.width = PAGE_TEX_W;
+  baseCanvas.height = PAGE_TEX_H;
+  const bctx = baseCanvas.getContext("2d");
+
+  const nodesCanvas = document.createElement("canvas");
+  nodesCanvas.width = PAGE_TEX_W;
+  nodesCanvas.height = PAGE_TEX_H;
+  const nctx = nodesCanvas.getContext("2d");
+
+  const hits: BookHitRegion[] = [];
+  const activeEdges: TechLayerCache["activeEdges"] = [];
+
+  if (bctx && nctx) {
+    drawPageChrome(bctx, p, "CHAPTER 02 // TECHNOLOGY UNIVERSE", "PAGE 02A");
+
+    bctx.fillStyle = p.ink;
+    bctx.font = "800 54px sans-serif";
+    bctx.fillText("SYSTEMS DEPENDENCY MAP", 72, 192);
+
+    bctx.fillStyle = p.inkMuted;
+    bctx.font = "400 22px sans-serif";
+    bctx.fillText(
+      "Click or hover any node on this 3D page to trace architecture links.",
+      72,
+      232
+    );
+
+    const cols = [
+      { id: "frontend", label: "CLIENT", x: 160 },
+      { id: "backend", label: "API / SVC", x: 380 },
+      { id: "database", label: "DATA", x: 600 },
+      { id: "cloud", label: "CLOUD", x: 820 },
+    ] as const;
+
+    const nodeCoords = new Map<
+      string,
+      { x: number; y: number; skill: SkillItem }
+    >();
+
+    cols.forEach((col) => {
+      bctx.fillStyle = p.accentSec;
+      bctx.font = "700 18px monospace";
+      bctx.textAlign = "center";
+      bctx.fillText(col.label, col.x, 304);
+
+      bctx.strokeStyle = p.rule;
+      bctx.setLineDash([6, 8]);
+      bctx.beginPath();
+      bctx.moveTo(col.x, 326);
+      bctx.lineTo(col.x, 1080);
+      bctx.stroke();
+      bctx.setLineDash([]);
+
+      const catSkills = PORTFOLIO_CONFIG.skills.filter(
+        (s) => s.category === col.id
+      );
+      const step = 680 / Math.max(1, catSkills.length - 1);
+      catSkills.forEach((sk, rIdx) => {
+        nodeCoords.set(sk.id, {
+          x: col.x,
+          y: catSkills.length === 1 ? 660 : 375 + rIdx * step,
+          skill: sk,
+        });
+      });
+    });
+
+    const langs = PORTFOLIO_CONFIG.skills.filter(
+      (s) => s.category === "programming"
+    );
+    langs.forEach((sk, idx) => {
+      nodeCoords.set(sk.id, {
+        x: 240 + idx * 270,
+        y: 1170,
+        skill: sk,
+      });
+    });
+    bctx.fillStyle = p.accentSec;
+    bctx.font = "700 18px monospace";
+    bctx.textAlign = "left";
+    bctx.fillText("FOUNDATION LANGUAGES", 72, 1120);
+
+    const focusId = hoveredSkillId ?? selectedSkillId;
+    const focusSkill = nodeCoords.get(focusId)?.skill ?? null;
+
+    const seen = new Set<string>();
+    nodeCoords.forEach((fromNode) => {
+      fromNode.skill.connections.forEach((targetId) => {
+        const toNode = nodeCoords.get(targetId);
+        if (!toNode) return;
+        const key = [fromNode.skill.id, toNode.skill.id].sort().join("--");
+        if (seen.has(key)) return;
+        seen.add(key);
+
+        const active =
+          fromNode.skill.id === focusId || toNode.skill.id === focusId;
+
+        bctx.strokeStyle = active ? p.accent : p.rule;
+        bctx.lineWidth = active ? 3.2 : 1.5;
+        const cx1 = fromNode.x + (toNode.x - fromNode.x) * 0.45;
+        const cx2 = toNode.x - (toNode.x - fromNode.x) * 0.45;
+
+        bctx.beginPath();
+        bctx.moveTo(fromNode.x, fromNode.y);
+        bctx.bezierCurveTo(cx1, fromNode.y, cx2, toNode.y, toNode.x, toNode.y);
+        bctx.stroke();
+
+        if (active) {
+          activeEdges.push({
+            fromX: fromNode.x,
+            fromY: fromNode.y,
+            cx1,
+            cx2,
+            toX: toNode.x,
+            toY: toNode.y,
+          });
+        }
+      });
+    });
+
+    nodeCoords.forEach((n) => {
+      const isSelected = n.skill.id === selectedSkillId;
+      const isHovered = n.skill.id === hoveredSkillId;
+      const isConn = Boolean(
+        focusSkill &&
+          (focusSkill.connections as readonly string[]).includes(n.skill.id)
+      );
+
+      const w = 166;
+      const h = 48;
+      const rx = n.x - w / 2;
+      const ry = n.y - h / 2;
+
+      nctx.fillStyle = isSelected ? p.accent : p.bgSoft;
+      nctx.fillRect(rx, ry, w, h);
+
+      nctx.strokeStyle =
+        isSelected || isHovered
+          ? p.accent
+          : isConn
+            ? p.accentSec
+            : p.rule;
+      nctx.lineWidth = isSelected || isHovered || isConn ? 2.5 : 1.4;
+      nctx.strokeRect(rx, ry, w, h);
+
+      nctx.fillStyle = isSelected ? p.bg : p.ink;
+      nctx.font = isSelected ? "700 20px sans-serif" : "600 19px sans-serif";
+      nctx.textAlign = "center";
+      nctx.fillText(n.skill.name, n.x, n.y + 7);
+
+      hits.push({
+        id: `skill-${n.skill.id}`,
+        action: { type: "skill", skillId: n.skill.id },
+        x: rx,
+        y: ry,
+        w,
+        h,
+        label: n.skill.name,
+      });
+    });
+  }
+
+  return {
+    key: `${theme}:${selectedSkillId}:${hoveredSkillId ?? ""}`,
+    baseCanvas,
+    nodesCanvas,
+    activeEdges,
+    accentColor: p.accent,
+    hits,
+  };
+}
+
+function renderTechPulseFromCache(
+  ctx: CanvasRenderingContext2D,
+  cache: TechLayerCache,
+  pulsePhase: number
+) {
+  ctx.drawImage(cache.baseCanvas, 0, 0);
+  if (cache.activeEdges.length > 0) {
+    const t = pulsePhase % 1;
+    const inv = 1 - t;
+    const w0 = inv * inv * inv;
+    const w1 = 3 * inv * inv * t;
+    const w2 = 3 * inv * t * t;
+    const w3 = t * t * t;
+    ctx.fillStyle = cache.accentColor;
+    for (let i = 0; i < cache.activeEdges.length; i++) {
+      const e = cache.activeEdges[i];
+      const px = w0 * e.fromX + w1 * e.cx1 + w2 * e.cx2 + w3 * e.toX;
+      const py = w0 * e.fromY + w1 * e.fromY + w2 * e.toY + w3 * e.toY;
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.drawImage(cache.nodesCanvas, 0, 0);
+}
+
 export function drawPage02A_TechMap(
   ctx: CanvasRenderingContext2D,
   theme: ThemeMode,
@@ -388,158 +608,9 @@ export function drawPage02A_TechMap(
   hoveredSkillId: string | null,
   pulsePhase: number
 ): BookHitRegion[] {
-  const p = getPalette(theme);
-  drawPageChrome(ctx, p, "CHAPTER 02 // TECHNOLOGY UNIVERSE", "PAGE 02A");
-
-  ctx.fillStyle = p.ink;
-  ctx.font = "800 54px sans-serif";
-  ctx.fillText("SYSTEMS DEPENDENCY MAP", 72, 192);
-
-  ctx.fillStyle = p.inkMuted;
-  ctx.font = "400 22px sans-serif";
-  ctx.fillText("Click or hover any node on this 3D page to trace architecture links.", 72, 232);
-
-  const cols = [
-    { id: "frontend", label: "CLIENT", x: 160 },
-    { id: "backend", label: "API / SVC", x: 380 },
-    { id: "database", label: "DATA", x: 600 },
-    { id: "cloud", label: "CLOUD", x: 820 },
-  ] as const;
-
-  const nodeCoords = new Map<string, { x: number; y: number; skill: SkillItem }>();
-  const hits: BookHitRegion[] = [];
-
-  cols.forEach((col) => {
-    ctx.fillStyle = p.accentSec;
-    ctx.font = "700 18px monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(col.label, col.x, 304);
-
-    ctx.strokeStyle = p.rule;
-    ctx.setLineDash([6, 8]);
-    ctx.beginPath();
-    ctx.moveTo(col.x, 326);
-    ctx.lineTo(col.x, 1080);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    const catSkills = PORTFOLIO_CONFIG.skills.filter((s) => s.category === col.id);
-    const step = 680 / Math.max(1, catSkills.length - 1);
-    catSkills.forEach((sk, rIdx) => {
-      nodeCoords.set(sk.id, {
-        x: col.x,
-        y: catSkills.length === 1 ? 660 : 375 + rIdx * step,
-        skill: sk,
-      });
-    });
-  });
-
-  // Core languages row at bottom
-  const langs = PORTFOLIO_CONFIG.skills.filter((s) => s.category === "programming");
-  langs.forEach((sk, idx) => {
-    nodeCoords.set(sk.id, {
-      x: 240 + idx * 270,
-      y: 1170,
-      skill: sk,
-    });
-  });
-  ctx.fillStyle = p.accentSec;
-  ctx.font = "700 18px monospace";
-  ctx.textAlign = "left";
-  ctx.fillText("FOUNDATION LANGUAGES", 72, 1120);
-
-  const focusId = hoveredSkillId ?? selectedSkillId;
-  const focusSkill = nodeCoords.get(focusId)?.skill ?? null;
-
-  // Draw directed dependency arrows
-  const seen = new Set<string>();
-  nodeCoords.forEach((fromNode) => {
-    fromNode.skill.connections.forEach((targetId) => {
-      const toNode = nodeCoords.get(targetId);
-      if (!toNode) return;
-      const key = [fromNode.skill.id, toNode.skill.id].sort().join("--");
-      if (seen.has(key)) return;
-      seen.add(key);
-
-      const active =
-        fromNode.skill.id === focusId || toNode.skill.id === focusId;
-
-      ctx.strokeStyle = active ? p.accent : p.rule;
-      ctx.lineWidth = active ? 3.2 : 1.5;
-      const cx1 = fromNode.x + (toNode.x - fromNode.x) * 0.45;
-      const cx2 = toNode.x - (toNode.x - fromNode.x) * 0.45;
-
-      ctx.beginPath();
-      ctx.moveTo(fromNode.x, fromNode.y);
-      ctx.bezierCurveTo(cx1, fromNode.y, cx2, toNode.y, toNode.x, toNode.y);
-      ctx.stroke();
-
-      if (active) {
-        // Animated signal packet along cubic curve
-        const t = pulsePhase % 1;
-        const inv = 1 - t;
-        const px =
-          inv ** 3 * fromNode.x +
-          3 * inv ** 2 * t * cx1 +
-          3 * inv * t ** 2 * cx2 +
-          t ** 3 * toNode.x;
-        const py =
-          inv ** 3 * fromNode.y +
-          3 * inv ** 2 * t * fromNode.y +
-          3 * inv * t ** 2 * toNode.y +
-          t ** 3 * toNode.y;
-        ctx.fillStyle = p.accent;
-        ctx.beginPath();
-        ctx.arc(px, py, 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-  });
-
-  // Draw Nodes + record UV hitboxes
-  nodeCoords.forEach((n) => {
-    const isSelected = n.skill.id === selectedSkillId;
-    const isHovered = n.skill.id === hoveredSkillId;
-    const isConn = Boolean(
-      focusSkill &&
-        (focusSkill.connections as readonly string[]).includes(n.skill.id)
-    );
-
-    const w = 166;
-    const h = 48;
-    const rx = n.x - w / 2;
-    const ry = n.y - h / 2;
-
-    ctx.fillStyle = isSelected ? p.accent : p.bgSoft;
-    ctx.fillRect(rx, ry, w, h);
-
-    ctx.strokeStyle =
-      isSelected || isHovered
-        ? p.accent
-        : isConn
-          ? p.accentSec
-          : p.rule;
-    ctx.lineWidth = isSelected || isHovered || isConn ? 2.5 : 1.4;
-    ctx.strokeRect(rx, ry, w, h);
-
-    ctx.fillStyle = isSelected ? p.bg : p.ink;
-    ctx.font = isSelected ? "700 20px sans-serif" : "600 19px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(n.skill.name, n.x, n.y + 7);
-
-    hits.push({
-      id: `skill-${n.skill.id}`,
-      action: { type: "skill", skillId: n.skill.id },
-      x: rx,
-      y: ry,
-      w,
-      h,
-      label: n.skill.name,
-    });
-  });
-
-  ctx.textAlign = "left";
-  return hits;
+  const cache = buildTechStaticLayers(theme, selectedSkillId, hoveredSkillId);
+  renderTechPulseFromCache(ctx, cache, pulsePhase);
+  return cache.hits;
 }
 
 export function drawPage02B_TechMarginalia(
@@ -1143,50 +1214,101 @@ export function createBookTextureSet(
   const s5Back = makeTexture(maxAnisotropy);     // Back Cover Inner
 
   const hitMap: Record<string, BookHitRegion[]> = {};
+  let techCache: TechLayerCache | null = null;
+  const drawnStages = [false, false, false, false, false, false];
+  let currentSkill = selectedSkillId;
+  let currentExpIdx = activeExpIndex;
 
-  if (coverOuter.ctx) drawCoverOuter(coverOuter.ctx, theme);
-  if (coverInner.ctx) drawPage01B(coverInner.ctx, theme);
-  if (s0Front.ctx) drawPage01A(s0Front.ctx, theme);
-  if (s0Back.ctx)
-    hitMap["0-back"] = drawPage02B_TechMarginalia(
-      s0Back.ctx,
-      theme,
-      selectedSkillId
-    );
-  if (s1Front.ctx)
-    hitMap["1-front"] = drawPage02A_TechMap(
-      s1Front.ctx,
-      theme,
-      selectedSkillId,
-      null,
-      0.35
-    );
-  if (s1Back.ctx) drawPage03B_Blueprint(s1Back.ctx, theme, activeExpIndex);
-  if (s2Front.ctx)
-    hitMap["2-front"] = drawPage03A_Experience(
-      s2Front.ctx,
-      theme,
-      activeExpIndex
-    );
-  if (s2Back.ctx)
-    hitMap["2-back"] = drawPage04DoubleProjects(
-      s2Back.ctx,
-      theme,
-      PORTFOLIO_CONFIG.projects[2],
-      PORTFOLIO_CONFIG.projects[3]
-    );
-  if (s3Front.ctx)
-    hitMap["3-front"] = drawPage04SingleProject(
-      s3Front.ctx,
-      theme,
-      PORTFOLIO_CONFIG.projects[0],
-      "PAGE 04A"
-    );
-  if (s3Back.ctx) hitMap["3-back"] = drawPage05A_Epilogue(s3Back.ctx, theme);
-  if (s4Front.ctx) hitMap["4-front"] = drawPage05B_Contact(s4Front.ctx, theme);
-  if (s4Back.ctx) drawCoverOuter(s4Back.ctx, theme);
-  if (s5Front.ctx) drawPage04Appendix(s5Front.ctx, theme);
-  if (s5Back.ctx) drawCoverOuter(s5Back.ctx, theme);
+  // Stage 0 (Immediate): Cover Outer + Cover Inner + Sheet 0 Front
+  if (coverOuter.ctx) {
+    drawCoverOuter(coverOuter.ctx, theme);
+    coverOuter.texture.needsUpdate = true;
+  }
+  if (coverInner.ctx) {
+    drawPage01B(coverInner.ctx, theme);
+    coverInner.texture.needsUpdate = true;
+  }
+  if (s0Front.ctx) {
+    drawPage01A(s0Front.ctx, theme);
+    s0Front.texture.needsUpdate = true;
+  }
+  drawnStages[0] = true;
+
+  const drawStage = (stage: number) => {
+    if (stage < 0 || stage >= drawnStages.length || drawnStages[stage]) return;
+    drawnStages[stage] = true;
+
+    if (stage === 1) {
+      if (s0Back.ctx) {
+        hitMap["0-back"] = drawPage02B_TechMarginalia(
+          s0Back.ctx,
+          theme,
+          currentSkill
+        );
+        s0Back.texture.needsUpdate = true;
+      }
+      if (s1Front.ctx) {
+        techCache = buildTechStaticLayers(theme, currentSkill, null);
+        renderTechPulseFromCache(s1Front.ctx, techCache, 0.35);
+        hitMap["1-front"] = techCache.hits;
+        s1Front.texture.needsUpdate = true;
+      }
+    } else if (stage === 2) {
+      if (s1Back.ctx) {
+        drawPage03B_Blueprint(s1Back.ctx, theme, currentExpIdx);
+        s1Back.texture.needsUpdate = true;
+      }
+      if (s2Front.ctx) {
+        hitMap["2-front"] = drawPage03A_Experience(
+          s2Front.ctx,
+          theme,
+          currentExpIdx
+        );
+        s2Front.texture.needsUpdate = true;
+      }
+    } else if (stage === 3) {
+      if (s2Back.ctx) {
+        hitMap["2-back"] = drawPage04DoubleProjects(
+          s2Back.ctx,
+          theme,
+          PORTFOLIO_CONFIG.projects[2],
+          PORTFOLIO_CONFIG.projects[3]
+        );
+        s2Back.texture.needsUpdate = true;
+      }
+      if (s3Front.ctx) {
+        hitMap["3-front"] = drawPage04SingleProject(
+          s3Front.ctx,
+          theme,
+          PORTFOLIO_CONFIG.projects[0],
+          "PAGE 04A"
+        );
+        s3Front.texture.needsUpdate = true;
+      }
+    } else if (stage === 4) {
+      if (s3Back.ctx) {
+        hitMap["3-back"] = drawPage05A_Epilogue(s3Back.ctx, theme);
+        s3Back.texture.needsUpdate = true;
+      }
+      if (s4Front.ctx) {
+        hitMap["4-front"] = drawPage05B_Contact(s4Front.ctx, theme);
+        s4Front.texture.needsUpdate = true;
+      }
+    } else if (stage === 5) {
+      if (s4Back.ctx) {
+        drawCoverOuter(s4Back.ctx, theme);
+        s4Back.texture.needsUpdate = true;
+      }
+      if (s5Front.ctx) {
+        drawPage04Appendix(s5Front.ctx, theme);
+        s5Front.texture.needsUpdate = true;
+      }
+      if (s5Back.ctx) {
+        drawCoverOuter(s5Back.ctx, theme);
+        s5Back.texture.needsUpdate = true;
+      }
+    }
+  };
 
   const all = [
     coverOuter,
@@ -1204,9 +1326,6 @@ export function createBookTextureSet(
     s5Front,
     s5Back,
   ];
-  all.forEach((item) => {
-    item.texture.needsUpdate = true;
-  });
 
   return {
     coverOuter,
@@ -1219,6 +1338,22 @@ export function createBookTextureSet(
       { front: s4Front, back: s4Back },
       { front: s5Front, back: s5Back },
     ],
+    prepareNextStage: () => {
+      for (let i = 1; i < drawnStages.length; i++) {
+        if (!drawnStages[i]) {
+          drawStage(i);
+          return i < drawnStages.length - 1;
+        }
+      }
+      return false;
+    },
+    ensureUpToStage: (maxStage: number) => {
+      const target = Math.min(drawnStages.length - 1, Math.max(0, maxStage));
+      for (let i = 1; i <= target; i++) {
+        if (!drawnStages[i]) drawStage(i);
+      }
+    },
+    isAllPrepared: () => drawnStages.every(Boolean),
     getHitRegions: (key: string) => hitMap[key],
     updateTech: (
       nextTheme: ThemeMode,
@@ -1226,14 +1361,18 @@ export function createBookTextureSet(
       hoverSkill: string | null,
       pulsePhase: number
     ) => {
+      currentSkill = nextSkillId;
+      if (!drawnStages[1]) {
+        drawStage(1);
+        return;
+      }
+      const cacheKey = `${nextTheme}:${nextSkillId}:${hoverSkill ?? ""}`;
       if (s1Front.ctx) {
-        hitMap["1-front"] = drawPage02A_TechMap(
-          s1Front.ctx,
-          nextTheme,
-          nextSkillId,
-          hoverSkill,
-          pulsePhase
-        );
+        if (!techCache || techCache.key !== cacheKey) {
+          techCache = buildTechStaticLayers(nextTheme, nextSkillId, hoverSkill);
+          hitMap["1-front"] = techCache.hits;
+        }
+        renderTechPulseFromCache(s1Front.ctx, techCache, pulsePhase);
         s1Front.texture.needsUpdate = true;
       }
       if (s0Back.ctx) {
@@ -1251,18 +1390,22 @@ export function createBookTextureSet(
       hoverSkill: string | null,
       pulsePhase: number
     ) => {
-      if (s1Front.ctx) {
-        drawPage02A_TechMap(
-          s1Front.ctx,
-          nextTheme,
-          nextSkillId,
-          hoverSkill,
-          pulsePhase
-        );
-        s1Front.texture.needsUpdate = true;
+      if (!drawnStages[1]) drawStage(1);
+      if (!s1Front.ctx) return;
+      const cacheKey = `${nextTheme}:${nextSkillId}:${hoverSkill ?? ""}`;
+      if (!techCache || techCache.key !== cacheKey) {
+        techCache = buildTechStaticLayers(nextTheme, nextSkillId, hoverSkill);
+        hitMap["1-front"] = techCache.hits;
       }
+      renderTechPulseFromCache(s1Front.ctx, techCache, pulsePhase);
+      s1Front.texture.needsUpdate = true;
     },
     updateExp: (nextTheme: ThemeMode, nextExpIdx: number) => {
+      currentExpIdx = nextExpIdx;
+      if (!drawnStages[2]) {
+        drawStage(2);
+        return;
+      }
       if (s2Front.ctx) {
         hitMap["2-front"] = drawPage03A_Experience(
           s2Front.ctx,

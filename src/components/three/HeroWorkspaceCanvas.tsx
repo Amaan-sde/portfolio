@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
@@ -30,49 +30,88 @@ export function HeroWorkspaceCanvas({
   const { mounted, isMobile, prefersReducedMotion, dpr } =
     useViewportCapability();
   const { theme } = useTheme();
+  const wrapRef = useRef<HTMLDivElement>(null);
 
-  if (!mounted) {
-    return (
-      <div className="absolute inset-0 bg-[var(--bg-primary)]" />
+  const [inView, setInView] = useState(true);
+  const [pageHidden, setPageHidden] = useState(false);
+  const [contextLost, setContextLost] = useState(false);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setInView(entry.isIntersecting);
+      },
+      { rootMargin: "40px 0px" }
     );
-  }
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onVis = () => setPageHidden(document.hidden);
+    onVis();
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  const shouldRenderActive = (inView || exploreMode) && !pageHidden && !contextLost;
 
   return (
-    <WebGLCanvasBoundary>
-      <div
-        data-cursor-mode={exploreMode ? "room" : undefined}
-        className="absolute inset-0"
-      >
-        <Canvas
-          shadows={!isMobile}
-          dpr={dpr}
-          camera={{
-            position: [0.55, 0.88, isMobile ? 3.45 : 2.75],
-            fov: isMobile ? 54 : 44,
-            near: 0.1,
-            far: 45,
-          }}
-          gl={{
-            antialias: !isMobile,
-            powerPreference: "high-performance",
-            alpha: false,
-            toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: theme === "dark" ? 1.18 : 1.06,
-          }}
-        >
-          <Suspense fallback={null}>
-            <HeroWorkspaceScene
-              scrollProgressRef={scrollProgressRef}
-              isMobile={isMobile}
-              prefersReducedMotion={prefersReducedMotion}
-              theme={theme}
-              exploreMode={exploreMode}
-              resetSignal={resetSignal}
-              onObjectInteract={onObjectInteract}
-            />
-          </Suspense>
-        </Canvas>
-      </div>
-    </WebGLCanvasBoundary>
+    <div
+      ref={wrapRef}
+      data-cursor-mode={exploreMode ? "room" : undefined}
+      style={{ touchAction: exploreMode ? "none" : "pan-y" }}
+      className="absolute inset-0 bg-[var(--bg-primary)]"
+    >
+      {mounted && (
+        <WebGLCanvasBoundary>
+          <Canvas
+            frameloop={shouldRenderActive ? "always" : "demand"}
+            shadows={!isMobile}
+            dpr={dpr}
+            camera={{
+              position: [0.55, 0.88, isMobile ? 3.45 : 2.75],
+              fov: isMobile ? 54 : 44,
+              near: 0.1,
+              far: 45,
+            }}
+            gl={{
+              antialias: !isMobile,
+              powerPreference: "high-performance",
+              alpha: false,
+              toneMapping: THREE.ACESFilmicToneMapping,
+              toneMappingExposure: theme === "dark" ? 1.18 : 1.06,
+            }}
+            onCreated={({ gl }) => {
+              const canvas = gl.domElement;
+              const handleLost = (e: Event) => {
+                e.preventDefault();
+                setContextLost(true);
+              };
+              const handleRestored = () => {
+                setContextLost(false);
+              };
+              canvas.addEventListener("webglcontextlost", handleLost, false);
+              canvas.addEventListener("webglcontextrestored", handleRestored, false);
+            }}
+          >
+            <Suspense fallback={null}>
+              <HeroWorkspaceScene
+                scrollProgressRef={scrollProgressRef}
+                isMobile={isMobile}
+                prefersReducedMotion={prefersReducedMotion}
+                theme={theme}
+                exploreMode={exploreMode}
+                resetSignal={resetSignal}
+                onObjectInteract={onObjectInteract}
+              />
+            </Suspense>
+          </Canvas>
+        </WebGLCanvasBoundary>
+      )}
+    </div>
   );
 }

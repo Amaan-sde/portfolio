@@ -61,6 +61,7 @@ export function SpatialLayer({
   // 1 when settled in layout, 0 when disassembled/exiting
   const settled = enterT * (1 - exitT * 0.85);
   const inv = 1 - settled;
+  const isSettled = inv <= 0.002;
 
   const tx = fromX * inv;
   const ty = fromY * inv;
@@ -70,17 +71,20 @@ export function SpatialLayer({
   const rz = fromRotateZ * inv;
   const sc = 1 - (1 - fromScale) * inv;
   const blur = fromBlur * inv;
-  const opacity = clamp01(0.15 + settled * 0.85);
+  const opacity = isSettled ? 1 : clamp01(0.15 + settled * 0.85);
 
   return (
     <div
-      className={`will-change-transform ${className}`}
-      style={{
-        opacity,
-        filter: blur > 0.25 ? `blur(${blur.toFixed(1)}px)` : "none",
-        transform: `perspective(1200px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg) scale(${sc.toFixed(3)})`,
-        transition: "transform 80ms linear, opacity 80ms linear",
-      }}
+      className={`${isSettled ? "" : "will-change-transform "}${className}`}
+      style={
+        isSettled
+          ? { opacity: 1 }
+          : {
+              opacity,
+              filter: blur > 0.25 ? `blur(${blur.toFixed(1)}px)` : undefined,
+              transform: `perspective(1200px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg) scale(${sc.toFixed(3)})`,
+            }
+      }
     >
       {children}
     </div>

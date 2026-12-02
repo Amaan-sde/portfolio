@@ -20,6 +20,9 @@ export interface SharedBookWorldState {
   camForward: THREE.Vector3;
   camFovRad: number;
   camAspect: number;
+  coverOpen: number;
+  topRightIdx: number;
+  topLeftIdx: number;
 }
 
 interface BookPageMeshProps {
@@ -69,7 +72,8 @@ export function BookPageMesh({
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
   const prevStateRef = useRef({ t: -1, e: -1 });
-  const lastNormalUpdateRef = useRef(-1);
+  const prevWashRef = useRef(-1);
+  const lastNormalUpdateRef = useRef({ t: -1, e: -1 });
 
   // Reusable scratch math objects kept inside a ref so React Compiler stays clean
   const scratchRef = useRef({
@@ -148,6 +152,22 @@ export function BookPageMesh({
     );
 
     const ws = worldStateRef.current;
+    const isSheetVisible =
+      ws.coverOpen > 0.005 &&
+      (e > 0.001 ||
+        (t > 0.001 && t < 0.999) ||
+        sheetIndex === ws.topRightIdx ||
+        sheetIndex === ws.topRightIdx + 1 ||
+        sheetIndex === ws.topLeftIdx);
+    group.visible = isSheetVisible;
+    if (!isSheetVisible) return;
+
+    mesh.castShadow =
+      e > 0.01 ||
+      (t > 0.01 && t < 0.99) ||
+      sheetIndex === ws.topRightIdx ||
+      sheetIndex === ws.topLeftIdx;
+
     const sc = scratchRef.current;
 
     const style = flightStyle ?? {
@@ -228,11 +248,14 @@ export function BookPageMesh({
 
     // Cleanly dissolve printed 3D texture into exact chapter paper tone once edges expand past viewport
     const wash = smoothstep(0.56, 0.88, e);
-    const meshMats = mesh.material as THREE.MeshStandardMaterial[];
-    const frontMat = meshMats[4];
-    if (frontMat) {
-      frontMat.color.setScalar(1 - wash);
-      frontMat.emissiveIntensity = wash;
+    if (Math.abs(wash - prevWashRef.current) > 0.0005) {
+      prevWashRef.current = wash;
+      const meshMats = mesh.material as THREE.MeshStandardMaterial[];
+      const frontMat = meshMats[4];
+      if (frontMat) {
+        frontMat.color.setScalar(1 - wash);
+        frontMat.emissiveIntensity = wash;
+      }
     }
 
     // 2. Vertex Geometry Deformation (Turning bend + Emergence curl & corner peel)
@@ -316,16 +339,20 @@ export function BookPageMesh({
 
     posAttr.needsUpdate = true;
 
+    const lastNorm = lastNormalUpdateRef.current;
+    const reachedBoundary =
+      (t === 0 && lastNorm.t !== 0) ||
+      (t === 1 && lastNorm.t !== 1) ||
+      (e === 0 && lastNorm.e !== 0) ||
+      (e === 1 && lastNorm.e !== 1);
     if (
-      Math.abs(t - lastNormalUpdateRef.current) > 0.015 ||
-      Math.abs(e - lastNormalUpdateRef.current) > 0.015 ||
-      t === 0 ||
-      t === 1 ||
-      e === 0 ||
-      e === 1
+      reachedBoundary ||
+      Math.abs(t - lastNorm.t) > 0.015 ||
+      Math.abs(e - lastNorm.e) > 0.015
     ) {
       geo.computeVertexNormals();
-      lastNormalUpdateRef.current = t + e;
+      lastNorm.t = t;
+      lastNorm.e = e;
     }
   });
 
