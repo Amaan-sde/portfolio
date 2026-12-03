@@ -718,7 +718,7 @@ function createBackPlateTexture(theme: ThemeMode) {
     ctx.fillText("AMAAN KHAN", 256, 96);
     ctx.fillStyle = isDark ? "#65FF4F" : "#C45730";
     ctx.font = "14px monospace";
-    ctx.fillText("SOFTWARE STUDIO // 01", 256, 134);
+    ctx.fillText("SOFTWARE ENGINEER // 01", 256, 134);
     tex.needsUpdate = true;
   };
 
